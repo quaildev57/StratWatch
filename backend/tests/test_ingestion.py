@@ -110,5 +110,5 @@ def test_refresh_failure_is_logged_without_fabricating_records():
         assert db.session.query(Vulnerability).count() == 0
         log = db.session.query(IngestionLog).one()
         assert log.status == "failed"
-        assert "test upstream failure" in log.error_summary
+        assert log.error_summary == "Unexpected ingestion failure; details are in server logs."
         assert db.session.query(IngestionLog).count() == 1

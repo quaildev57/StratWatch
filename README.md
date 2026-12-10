@@ -112,3 +112,7 @@ Invoke-RestMethod -Uri http://localhost:5000/api/ingestion/status
 Source documentation, classifications, API filters, rate pacing, and limitations are described in [docs/data-sources.md](docs/data-sources.md). Ingestion is explicit; no intelligence records or sample metrics are seeded. Source failures are retained in ingestion status and never replaced by fabricated data.
 
 The interface uses a restrained charcoal, olive, and amber palette with shared panels, navigation, filters, tables, and explicit empty and connection states. Source-backed API collections are available for the cyber and news research modules.
+
+The Cyber Intelligence workspace reads CISA KEV, CISA advisory, and MITRE ATT&CK records from the Flask API. Use **Refresh sources** to request a real source sync; collection can take time and upstream failures are shown as errors/status rather than replaced with sample records. Vulnerability detail rows retain CISA's supplied fields and make no severity assertion. ATT&CK remains a reference knowledge base and is not automatically attributed to a vulnerability or incident.
+
+Frontend API tests run with `npm test` from `frontend/` (Node's built-in test runner, no extra test framework dependency).

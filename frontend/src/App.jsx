@@ -7,9 +7,9 @@ import Icon from './components/Icon.jsx'
 import Panel from './components/Panel.jsx'
 import Sidebar, { pageTitles } from './components/Sidebar.jsx'
 import Topbar from './components/Topbar.jsx'
+import CyberIntelligence from './pages/CyberIntelligence.jsx'
 
 const pageContent = {
-  cyber: { eyebrow: 'Cyber intelligence', title: 'Vulnerability and advisory monitoring', description: 'Source-attributed vulnerability records, official advisories, and ATT&CK references.', icon: 'cyber', emptyTitle: 'Cyber records are not connected yet', emptyDescription: 'CISA KEV, official advisories, and ATT&CK references will appear here after source ingestion is configured.' },
   geopolitics: { eyebrow: 'Geopolitical monitor', title: 'Reported developments, with context', description: 'A research feed for public reporting, official statements, and source metadata.', icon: 'globe', emptyTitle: 'No articles have been collected', emptyDescription: 'Articles will retain their publisher and original URL. Reporting will remain distinct from confirmed events.' },
   map: { eyebrow: 'Geographic intelligence', title: 'Locations supported by evidence', description: 'Only records with source-supported event locations belong on this map.', icon: 'map', emptyTitle: 'No located records are available', emptyDescription: 'A record will appear here only when reliable source information supports its event location. Unknown locations stay unknown.' },
   reports: { eyebrow: 'Intelligence reports', title: 'Research outputs', description: 'Structured reports that keep evidence, analysis, confidence, and limitations distinct.', icon: 'report', emptyTitle: 'No reports have been saved', emptyDescription: 'Reports created from stored records and researcher notes will be listed here.' },
@@ -139,6 +139,7 @@ export default function App() {
         <Topbar pageTitle={title} query={query} onQueryChange={setQuery} onSearch={submitSearch} connection={connection.status} checkedAt={checkedAt} onRetry={retryHealth} />
         <main className="page-content">
           {activePage === 'overview' && <Overview connection={connection} checkedAt={checkedAt} />}
+          {activePage === 'cyber' && <CyberIntelligence />}
           {pageContent[activePage] && <EmptyPage page={activePage} />}
           {activePage === 'search' && <SearchPage query={searchQuery} />}
           {activePage === 'settings' && <SettingsPage connection={connection} checkedAt={checkedAt} onRetry={retryHealth} />}

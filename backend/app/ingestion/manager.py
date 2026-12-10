@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 
 from app.extensions import db
 from app.ingestion.catalog import SOURCE_DEFINITIONS, ensure_source
+from app.ingestion.http import ExternalSourceError
 from app.models import IngestionLog
 
 logger = logging.getLogger(__name__)
@@ -66,9 +67,10 @@ def _run(app, run_id, keys):
                     log = db.session.query(IngestionLog).filter_by(run_id=run_id, source_id=source.id).one()
                     log.status = "failed"
                     log.finished_at = datetime.now(timezone.utc)
-                    log.error_summary = str(error)[:1000]
+                    safe_error = str(error)[:1000] if isinstance(error, ExternalSourceError) else "Unexpected ingestion failure; details are in server logs."
+                    log.error_summary = safe_error
                     source.last_status = "failed"
-                    source.last_error = str(error)[:1000]
+                    source.last_error = safe_error
                     db.session.commit()
                     logger.exception("Ingestion failed for source %s", key)
     finally:

@@ -1,15 +1,46 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'
+const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || 'http://localhost:5000/api'
 
-export async function getHealth(signal) {
-  const response = await fetch(`${API_BASE_URL}/health`, { signal })
-  const body = await response.json()
+async function request(path, { allowStatuses = [], ...options } = {}) {
+  let response
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, options)
+  } catch (cause) {
+    if (cause.name === 'AbortError') throw cause
+    const error = new Error('Could not connect to the StratWatch API.')
+    error.cause = cause
+    throw error
+  }
 
-  if (!response.ok && response.status !== 503) {
-    const error = new Error(body?.error?.message || 'The API is unavailable.')
+  let body
+  try { body = await response.json() } catch { body = null }
+  if (!response.ok && !allowStatuses.includes(response.status)) {
+    const error = new Error(body?.error?.message || `The API request failed (${response.status}).`)
     error.status = response.status
     error.body = body
     throw error
   }
-
   return body
+}
+
+function queryString(params = {}) {
+  const query = new URLSearchParams()
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && String(value).trim() !== '') query.set(key, value)
+  })
+  const encoded = query.toString()
+  return encoded ? `?${encoded}` : ''
+}
+
+export async function getHealth(signal) {
+  return request('/health', { signal, allowStatuses: [503] })
+}
+
+export function getVulnerabilities(params, signal) { return request(`/vulnerabilities${queryString(params)}`, { signal }) }
+export function getVulnerability(cveId, signal) { return request(`/vulnerabilities/${encodeURIComponent(cveId)}`, { signal }) }
+export function getAdvisories(params, signal) { return request(`/advisories${queryString(params)}`, { signal }) }
+export function getAttackTactics(signal) { return request('/mitre/tactics', { signal }) }
+export function getAttackTechniques(signal) { return request('/mitre/techniques', { signal }) }
+export function getIngestionStatus(signal) { return request('/ingestion/status', { signal }) }
+export function requestRefresh(sources) {
+  return request('/ingestion/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sources }) })
 }
