@@ -11,6 +11,9 @@ backend/
     config.py         Environment-based configuration
     extensions.py     SQLAlchemy and migration extensions
     health.py         Health endpoint
+    intelligence.py   Source registry, ingestion status, and research APIs
+    ingestion/        CISA, GDELT, and MITRE public-source adapters
+    models.py         Normalised SQLAlchemy records
     logging_config.py Structured application logging setup
   migrations/         Database migration repository
   wsgi.py             Flask CLI and WSGI entry point
@@ -89,7 +92,7 @@ flask --app wsgi db migrate -m "describe schema change"
 flask --app wsgi db upgrade
 ```
 
-The initial migration repository is configured; application data models will be introduced with the ingestion module. PostgreSQL remains a possible future target by changing `DATABASE_URL`, adding the psycopg driver, and migrating the stored data.
+The initial migration creates source, article, vulnerability, advisory, ATT&CK reference, and ingestion-log tables. PostgreSQL remains a possible future target by changing `DATABASE_URL`, adding the appropriate driver, and migrating the stored data.
 
 ## Backend checks
 
@@ -97,8 +100,15 @@ The initial migration repository is configured; application data models will be 
 backend\.venv\Scripts\python.exe -m pytest
 ```
 
-## Current scope
+## Data ingestion
 
-Module 1 establishes the application foundation and a service/database health check. No intelligence records or sample metrics are seeded. Data-source ingestion and research features will be added in later modules.
+After starting Flask, request a real data refresh with:
 
-The interface uses a restrained charcoal, olive, and amber palette with shared panels, navigation, filters, tables, and explicit empty and connection states. Search and section navigation work, while record views remain empty until source ingestion is implemented.
+```powershell
+Invoke-RestMethod -Method Post -Uri http://localhost:5000/api/ingestion/refresh -ContentType 'application/json' -Body '{}'
+Invoke-RestMethod -Uri http://localhost:5000/api/ingestion/status
+```
+
+Source documentation, classifications, API filters, rate pacing, and limitations are described in [docs/data-sources.md](docs/data-sources.md). Ingestion is explicit; no intelligence records or sample metrics are seeded. Source failures are retained in ingestion status and never replaced by fabricated data.
+
+The interface uses a restrained charcoal, olive, and amber palette with shared panels, navigation, filters, tables, and explicit empty and connection states. Source-backed API collections are available for the cyber and news research modules.

@@ -1,0 +1,37 @@
+# Public data sources and ingestion
+
+StratWatch ingests public, source-attributed material. It does not assert that a news story is true or that a listed vulnerability was used against a particular organisation. Researcher verification is separate from source collection.
+
+| Source | Public method | Stored data and classification |
+| --- | --- | --- |
+| CISA KEV | [JSON catalogue](https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json) | CISA vulnerability fields, CVE identifier, dates, ransomware-use field, and catalogue URL. Inclusion means CISA lists it as known exploited; it is not evidence of an attack on a named victim. |
+| CISA advisories | [RSS feed](https://www.cisa.gov/cybersecurity-advisories/all.xml) | Feed title, summary, publication date, publisher, original URL, and CVE identifiers present in feed text. Classified as an official advisory. |
+| GDELT DOC 2.0 | [Documented DOC API](https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/) | Recent article results, title, original URL, domain, seen date, and available country/language metadata. Classified as reported news, not confirmed events. |
+| MITRE ATT&CK Enterprise | [Official STIX data](https://attack.mitre.org/resources/attack-data-and-tools/) | Tactic and technique reference records with official links. This knowledge base is not automatically attributed to collected articles or incidents. |
+
+## Refresh and status
+
+`POST /api/ingestion/refresh` accepts an optional JSON body such as `{"sources":["cisa_kev","gdelt"]}`. Omitting `sources` requests all configured sources. The API returns `202` and a run identifier; ingestion proceeds in a single background worker. A concurrent refresh returns `409`. `GET /api/ingestion/status` reports source last-attempt, last-success, last-status, upstream update date when available, and recent per-source logs. Failures are recorded without inserting replacement or synthetic records.
+
+The GDELT worker runs seven configurable topic searches, requests at most 75 articles per topic over the most recent seven days, and waits five seconds between searches. This conservative pacing can make a full refresh take a minute or longer. `GDELT_TOPICS_JSON` may replace the topic map with a JSON object mapping labels to query strings. It does not expand GDELT's available time window or guarantee comprehensive coverage. GDELT results are discovery leads; researchers should consult and cite the original publisher.
+
+Article records are deduplicated by SHA-256 of the original URL. Topic labels are stored separately so a duplicate article returned for more than one search remains one article with multiple topics. CISA KEV records use the CVE identifier; advisories use their feed GUID (or original link); MITRE objects use official ATT&CK identifiers. Ingestion updates source-derived fields and leaves researcher notes intact.
+
+## API collections
+
+- `GET /api/sources`
+- `GET /api/ingestion/status`
+- `POST /api/ingestion/refresh`
+- `GET /api/vulnerabilities?search=&vendor=&product=&date_from=&date_to=&page=1&per_page=25`
+- `GET /api/vulnerabilities/<CVE-ID>`
+- `GET /api/advisories?search=&date_from=&date_to=&page=1&per_page=25`
+- `GET /api/articles?search=&topic=&publisher=&date_from=&date_to=&page=1&per_page=25`
+- `GET /api/articles/<id>`
+- `GET /api/mitre/tactics`
+- `GET /api/mitre/techniques`
+
+Collection endpoints return `data`; paginated endpoints also include `pagination`. Errors have a stable `error.code` and user-safe `error.message`.
+
+## Limitations
+
+The application stores ingestion status and records in its configured SQLAlchemy database, SQLite by default. GDELT is an external discovery API whose availability, indexing and metadata may vary. The CISA RSS format can change; malformed or unavailable feeds are logged. Source metadata is not treated as verified geolocation. The first version does not geocode articles or infer event locations, responsibility, severity, or affected organisations.

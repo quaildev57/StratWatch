@@ -9,6 +9,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.config import Config
 from app.extensions import db, migrate
 from app.health import health_bp
+from app.intelligence import intelligence_bp
 from app.logging_config import configure_logging
 
 
@@ -24,6 +25,7 @@ def create_app(config_object=Config):
     allowed_origins = app.config["FRONTEND_ORIGINS"]
     CORS(app, resources={r"/api/*": {"origins": allowed_origins}})
     app.register_blueprint(health_bp, url_prefix="/api")
+    app.register_blueprint(intelligence_bp, url_prefix="/api")
 
     @app.errorhandler(404)
     def not_found(_error):
