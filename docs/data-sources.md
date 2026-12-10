@@ -25,12 +25,15 @@ Article records are deduplicated by SHA-256 of the original URL. Topic labels ar
 - `GET /api/vulnerabilities?search=&vendor=&product=&date_from=&date_to=&page=1&per_page=25`
 - `GET /api/vulnerabilities/<CVE-ID>`
 - `GET /api/advisories?search=&date_from=&date_to=&page=1&per_page=25`
-- `GET /api/articles?search=&topic=&publisher=&date_from=&date_to=&page=1&per_page=25`
+- `GET /api/articles?search=&topic=&publisher=&publisher_country=&date_from=&date_to=&saved=true&page=1&per_page=25`
 - `GET /api/articles/<id>`
+- `PUT /api/articles/<id>/saved` with `{"saved":true}` or `{"saved":false}`
 - `GET /api/mitre/tactics`
 - `GET /api/mitre/techniques`
 
 Collection endpoints return `data`; paginated endpoints also include `pagination`. Errors have a stable `error.code` and user-safe `error.message`.
+
+The Geopolitical Monitor exposes the seven GDELT topic labels as research filters, plus keyword, date, publisher, and publisher-country filtering. The country field comes from GDELT `sourceCountry` metadata and describes the publisher/source context. It is not event geography and is not used as a map location. Every result remains classified as reported news. Saved articles are stored in SQLite and can be queried with `GET /api/articles?saved=true`; the boolean saved state can be toggled through the `PUT` endpoint above. This first version has a single shared local research workspace and does not associate saved records with individual user accounts.
 
 ## Limitations
 

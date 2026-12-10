@@ -56,6 +56,17 @@ class Article(db.Model):
 
     source = db.relationship("Source")
     topic_tags = db.relationship("ArticleTopic", cascade="all, delete-orphan", back_populates="article")
+    saved_record = db.relationship("SavedArticle", back_populates="article", cascade="all, delete-orphan", uselist=False)
+
+
+class SavedArticle(db.Model):
+    __tablename__ = "saved_articles"
+
+    id = db.Column(db.Integer, primary_key=True)
+    article_id = db.Column(db.Integer, db.ForeignKey("articles.id", ondelete="CASCADE"), nullable=False, unique=True)
+    saved_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utc_now)
+
+    article = db.relationship("Article", back_populates="saved_record")
 
 
 class ArticleTopic(db.Model):

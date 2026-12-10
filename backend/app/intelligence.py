@@ -5,7 +5,7 @@ from datetime import date
 from app.extensions import db
 from app.ingestion.catalog import SOURCE_DEFINITIONS, ensure_source
 from app.ingestion.manager import refresh_status, start_refresh
-from app.models import Advisory, Article, AttackTactic, AttackTechnique, Source, Vulnerability
+from app.models import Advisory, Article, AttackTactic, AttackTechnique, SavedArticle, Source, Vulnerability
 
 intelligence_bp = Blueprint("intelligence", __name__)
 
@@ -37,7 +37,7 @@ def iso(value):
 
 
 def article_json(record):
-    return {"id": record.id, "title": record.title, "url": record.url, "publisher": record.publisher, "description": record.description, "published_at": iso(record.published_at), "classification": record.classification, "topics": sorted(tag.topic_key for tag in record.topic_tags), "source_metadata": record.source_metadata, "researcher_notes": record.researcher_notes, "source": source_json(record.source)}
+    return {"id": record.id, "title": record.title, "url": record.url, "publisher": record.publisher, "description": record.description, "published_at": iso(record.published_at), "classification": record.classification, "topics": sorted(tag.topic_key for tag in record.topic_tags), "source_metadata": record.source_metadata, "researcher_notes": record.researcher_notes, "is_saved": record.saved_record is not None, "saved_at": iso(record.saved_record.saved_at) if record.saved_record else None, "source": source_json(record.source)}
 
 
 @intelligence_bp.get("/sources")
@@ -131,6 +131,15 @@ def articles():
         query = query.filter(Article.topic_tags.any(topic_key=request.args["topic"].strip()))
     if request.args.get("publisher"):
         query = query.filter(Article.publisher.ilike(f"%{request.args['publisher'].strip()}%"))
+    if request.args.get("publisher_country"):
+        country_query = request.args["publisher_country"].strip()
+        query = query.filter(Article.source_metadata["sourceCountry"].as_string().ilike(f"%{country_query}%"))
+    saved_only = request.args.get("saved", "").lower()
+    if saved_only not in ("", "true", "false"):
+        return jsonify(error={"code": "invalid_saved_filter", "message": "saved must be true or false."}), 400
+    if saved_only:
+        query = query.outerjoin(SavedArticle, SavedArticle.article_id == Article.id)
+        query = query.filter(SavedArticle.id.isnot(None) if saved_only == "true" else SavedArticle.id.is_(None))
     query, error = apply_datetime_filters(query, Article.published_at)
     if error:
         return error
@@ -138,6 +147,24 @@ def articles():
     if error:
         return error
     return jsonify(data=[article_json(item) for item in page.items], pagination={"page": page.page, "per_page": page.per_page, "total": page.total, "pages": page.pages})
+
+
+@intelligence_bp.put("/articles/<int:record_id>/saved")
+def set_article_saved(record_id):
+    item = db.session.get(Article, record_id)
+    if item is None:
+        return jsonify(error={"code": "not_found", "message": "Article not found."}), 404
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict) or not isinstance(body.get("saved"), bool):
+        return jsonify(error={"code": "invalid_saved_state", "message": "saved must be a boolean."}), 400
+    saved = db.session.query(SavedArticle).filter_by(article_id=item.id).one_or_none()
+    if body["saved"] and saved is None:
+        saved = SavedArticle(article=item)
+        db.session.add(saved)
+    elif not body["saved"] and saved is not None:
+        db.session.delete(saved)
+    db.session.commit()
+    return jsonify(data={"article_id": item.id, "is_saved": body["saved"], "saved_at": iso(saved.saved_at) if body["saved"] and saved else None})
 
 
 def apply_datetime_filters(query, column):

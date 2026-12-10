@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { getAdvisories, getHealth, getVulnerability, getVulnerabilities, requestRefresh } from '../src/api.js'
+import { getAdvisories, getArticles, getHealth, getVulnerability, getVulnerabilities, requestRefresh, setArticleSaved } from '../src/api.js'
 
 async function withFetch(handler, callback) {
   const original = globalThis.fetch
@@ -46,4 +46,20 @@ test('refresh sends selected sources and preserves API errors', async () => {
   }, async () => {
     await assert.rejects(() => requestRefresh(['cisa_kev']), (error) => error.status === 409 && error.message.includes('already running'))
   })
+})
+
+test('article discovery serializes topic, dates, publisher-country and saved filters', async () => {
+  await withFetch(async (url) => {
+    assert.equal(url, 'http://localhost:5000/api/articles?topic=critical_infrastructure&date_from=2026-01-01&publisher_country=United+States&saved=true')
+    return Response.json({ data: [], pagination: { total: 0 } })
+  }, async () => assert.equal((await getArticles({ topic: 'critical_infrastructure', date_from: '2026-01-01', publisher_country: 'United States', saved: true })).pagination.total, 0))
+})
+
+test('saving an article uses the persistent saved-state API', async () => {
+  await withFetch(async (url, options) => {
+    assert.equal(url, 'http://localhost:5000/api/articles/42/saved')
+    assert.equal(options.method, 'PUT')
+    assert.deepEqual(JSON.parse(options.body), { saved: true })
+    return Response.json({ data: { article_id: 42, is_saved: true } })
+  }, async () => assert.equal((await setArticleSaved(42, true)).data.is_saved, true))
 })

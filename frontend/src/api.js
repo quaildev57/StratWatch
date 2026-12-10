@@ -38,6 +38,11 @@ export async function getHealth(signal) {
 export function getVulnerabilities(params, signal) { return request(`/vulnerabilities${queryString(params)}`, { signal }) }
 export function getVulnerability(cveId, signal) { return request(`/vulnerabilities/${encodeURIComponent(cveId)}`, { signal }) }
 export function getAdvisories(params, signal) { return request(`/advisories${queryString(params)}`, { signal }) }
+export function getArticles(params, signal) { return request(`/articles${queryString(params)}`, { signal }) }
+export function getArticle(articleId, signal) { return request(`/articles/${encodeURIComponent(articleId)}`, { signal }) }
+export function setArticleSaved(articleId, saved) {
+  return request(`/articles/${encodeURIComponent(articleId)}/saved`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ saved }) })
+}
 export function getAttackTactics(signal) { return request('/mitre/tactics', { signal }) }
 export function getAttackTechniques(signal) { return request('/mitre/techniques', { signal }) }
 export function getIngestionStatus(signal) { return request('/ingestion/status', { signal }) }
