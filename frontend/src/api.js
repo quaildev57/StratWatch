@@ -81,3 +81,4 @@ export async function downloadReport(reportId) {
   }
   return response.blob()
 }
+export function getAnalyticsSummary(period = 90, signal) { return request(`/analytics/summary?period=${encodeURIComponent(period)}`, { signal }) }

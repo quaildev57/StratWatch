@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { addInvestigationNote, addInvestigationSource, createInvestigation, createReport, deleteArticleLocation, downloadReport, getAdvisories, getArticles, getGeographicEvents, getHealth, getInvestigation, getInvestigations, getReport, getReports, getVulnerability, getVulnerabilities, removeInvestigationSource, requestRefresh, setArticleLocation, setArticleSaved, setVulnerabilitySaved, updateInvestigation, updateReport } from '../src/api.js'
+import { addInvestigationNote, addInvestigationSource, createInvestigation, createReport, deleteArticleLocation, downloadReport, getAdvisories, getArticles, getAnalyticsSummary, getGeographicEvents, getHealth, getInvestigation, getInvestigations, getReport, getReports, getVulnerability, getVulnerabilities, removeInvestigationSource, requestRefresh, setArticleLocation, setArticleSaved, setVulnerabilitySaved, updateInvestigation, updateReport } from '../src/api.js'
 
 async function withFetch(handler, callback) {
   const original = globalThis.fetch
@@ -146,4 +146,11 @@ test('reports use persistent create, list, detail, update and PDF endpoints', as
   await withFetch(async (url) => { assert.equal(url, 'http://localhost:5000/api/reports/21'); return Response.json({ data: { id: 21 } }) }, async () => assert.equal((await getReport(21)).data.id, 21))
   await withFetch(async (_url, options) => { assert.equal(options.method, 'PUT'); assert.deepEqual(JSON.parse(options.body), { title: 'Edited report', sections: { conclusion: 'Researcher authored.' } }); return Response.json({ data: { id: 21 } }) }, async () => assert.equal((await updateReport(21, { title: 'Edited report', sections: { conclusion: 'Researcher authored.' } })).data.id, 21))
   await withFetch(async (url) => { assert.equal(url, 'http://localhost:5000/api/reports/21/export'); return new Response('%PDF-test', { headers: { 'content-type': 'application/pdf' } }) }, async () => assert.equal((await downloadReport(21)).type, 'application/pdf'))
+})
+
+test('analytics requests the selected database aggregation period', async () => {
+  await withFetch(async (url) => {
+    assert.equal(url, 'http://localhost:5000/api/analytics/summary?period=365')
+    return Response.json({ data: { record_counts: { total: 9 } } })
+  }, async () => assert.equal((await getAnalyticsSummary(365)).data.record_counts.total, 9))
 })

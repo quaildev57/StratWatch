@@ -8,6 +8,7 @@ StratWatch is a research platform for publicly available cybersecurity and geopo
 backend/
   app/
     __init__.py       Flask application factory, extensions, routes, and error handling
+    analytics.py      Database aggregates for dashboard trends and ingestion health
     config.py         Environment-based configuration
     extensions.py     SQLAlchemy and migration extensions
     health.py         Health endpoint
@@ -83,6 +84,7 @@ The backend also loads `backend/.flaskenv` if present. See `backend/.flaskenv.ex
 - Vite provides the React development server and production asset build.
 - Leaflet renders the interactive geographic map; Leaflet.markercluster groups overlapping points when the map contains many supported locations.
 - ReportLab creates downloadable, server-rendered PDF reports from saved report content and its source bibliography.
+- Plotly.js Basic renders the dashboard's interactive bar charts without shipping unused chart types; it is loaded on demand when the Overview is opened.
 
 ## Database migrations
 
@@ -124,5 +126,7 @@ The Global Incident Map uses Leaflet with marker clustering. Locations require a
 The Saved Investigations workspace supports researcher-controlled verification labels, confidence, append-only categorized notes, and source links to collected articles, CISA advisories, and KEV vulnerabilities. Saved articles and vulnerabilities persist in SQLite for this shared local workspace. See [research workspace behavior and API](docs/research-workspace.md).
 
 The Intelligence Reports workspace creates reports from investigations with linked stored sources. Generated sections use only the investigation summary, its typed researcher notes, current researcher-controlled confidence/verification labels, and a bibliography snapshot of linked records. Executive summary and conclusion remain blank for researcher authorship. Reports can be edited, saved in SQLite, and exported to PDF with original-source references. See [report generation and API behavior](docs/reporting.md).
+
+The Overview dashboard now reads monthly CISA KEV/advisory trends, GDELT topic and publisher metadata distributions, source record coverage, and the latest ingestion outcomes from SQLite through `GET /api/analytics/summary`. Date windows and record totals are visible with each chart. GDELT country metadata is a publisher field rather than event geography; GDELT topic/classification counts are not verified incident categories. See [analytics methodology and API](docs/analytics.md).
 
 Frontend API tests run with `npm test` from `frontend/` (Node's built-in test runner, no extra test framework dependency).

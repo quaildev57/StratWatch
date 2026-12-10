@@ -1,8 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { getHealth } from './api.js'
-import DataTable from './components/DataTable.jsx'
 import EmptyState from './components/EmptyState.jsx'
-import FilterBar from './components/FilterBar.jsx'
 import Icon from './components/Icon.jsx'
 import Panel from './components/Panel.jsx'
 import Sidebar, { pageTitles } from './components/Sidebar.jsx'
@@ -12,17 +10,11 @@ import GeopoliticalMonitor from './pages/GeopoliticalMonitor.jsx'
 import GlobalIncidentMap from './pages/GlobalIncidentMap.jsx'
 import InvestigationWorkspace from './pages/InvestigationWorkspace.jsx'
 import ReportWorkspace from './pages/ReportWorkspace.jsx'
+import DashboardAnalytics from './pages/DashboardAnalytics.jsx'
 
 const pageContent = {
   sources: { eyebrow: 'Source registry', title: 'Collection sources', description: 'Public source endpoints and their most recent collection status.', icon: 'sources', emptyTitle: 'No source syncs have been recorded', emptyDescription: 'Source details and last successful sync times will appear after ingestion services are configured.' },
 }
-
-const tableColumns = [
-  { key: 'record', label: 'Record' },
-  { key: 'source', label: 'Source' },
-  { key: 'published', label: 'Published' },
-  { key: 'classification', label: 'Classification' },
-]
 
 function SectionHeading({ eyebrow, title, description, action }) {
   return (
@@ -49,41 +41,7 @@ function serviceStatus(connection, service) {
   return connection.services?.[service] === 'ok' ? 'Available' : 'Unavailable'
 }
 
-function Overview({ connection, checkedAt }) {
-  const [topic, setTopic] = useState('all')
-  const [dateRange, setDateRange] = useState('all')
-  const filterDescription = useMemo(() => {
-    const topics = { all: 'all topics', cyber: 'cybersecurity', geopolitics: 'geopolitics' }
-    const periods = { all: 'any date', 7: 'the past 7 days', 30: 'the past 30 days' }
-    return `Selected: ${topics[topic]} · ${periods[dateRange]}. No records are stored yet, so there is nothing to filter.`
-  }, [topic, dateRange])
-
-  return (
-    <>
-      <SectionHeading eyebrow="Research overview" title="Intelligence overview" description="A source-led view of public cybersecurity and geopolitical reporting." action={<span className="sync-badge"><Icon name="clock" size={14} /> Source sync: not run</span>} />
-      <div className="overview-grid">
-        <Panel className="panel--records" title="Latest intelligence" description="Stored records appear here with their source and publication date." action={<FilterBar topic={topic} onTopicChange={setTopic} dateRange={dateRange} onDateRangeChange={setDateRange} />}>
-          <DataTable columns={tableColumns} rows={[]} emptyTitle="No intelligence records yet" emptyDescription={filterDescription} />
-        </Panel>
-        <Panel title="Collection status" description="Current connection health and data collection state." className="panel--status">
-          <div className="status-list">
-            <StatusRow icon="overview" label="Application API" value={serviceStatus(connection, 'api')} state={connection.services?.api === 'ok' ? 'good' : connection.status === 'degraded' ? 'bad' : 'neutral'} />
-            <StatusRow icon="database" label="Persistent database" value={serviceStatus(connection, 'database')} state={connection.services?.database === 'ok' ? 'good' : connection.status === 'degraded' ? 'bad' : 'neutral'} />
-            <StatusRow icon="sources" label="External sources" value="Not connected" />
-          </div>
-          <div className="check-footnote"><span>Last connection check</span><time>{checkedAt ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(checkedAt) : 'Not checked yet'}</time></div>
-        </Panel>
-        <Panel title="Research standard" description="How StratWatch treats source material." className="panel--method">
-          <div className="method-note"><span className="method-icon"><Icon name="shield" size={18} /></span><div><strong>Source claims stay attributed</strong><p>News reporting, official statements, and confirmed advisories keep distinct labels.</p></div></div>
-          <div className="method-note"><span className="method-icon"><Icon name="map" size={18} /></span><div><strong>Unknowns stay unknown</strong><p>Locations and responsibility are never inferred from publisher details.</p></div></div>
-        </Panel>
-        <Panel title="Recent activity" description="Collection and research activity, newest first." className="panel--activity">
-          <EmptyState icon="clock" eyebrow="No activity" title="Nothing has been collected" description="Sync history will be shown here when a source collection has run." compact />
-        </Panel>
-      </div>
-    </>
-  )
-}
+function Overview() { return <DashboardAnalytics /> }
 
 function EmptyPage({ page }) {
   const content = pageContent[page]
