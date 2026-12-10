@@ -76,6 +76,12 @@ def test_api_rejects_coordinates_without_explicit_source_support_or_valid_bounds
     assert response.get_json()["error"]["code"] == "invalid_coordinates"
     assert client.get("/api/geography/events").get_json()["data"] == []
 
+    payload = supported_location()
+    payload["evidence_type"] = []
+    response = client.post(f"/api/geography/events/{article_id}/location", json=payload)
+    assert response.status_code == 400
+    assert response.get_json()["error"]["code"] == "invalid_evidence_type"
+
 
 def test_map_filters_use_location_label_not_publisher_country():
     client, article_id = geography_client()

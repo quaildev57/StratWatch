@@ -97,6 +97,7 @@ def test_api_empty_collections_and_invalid_pagination_are_explicit():
     assert response.status_code == 400
     assert response.get_json()["error"]["code"] == "invalid_pagination"
     assert client.get("/api/articles?date_from=yesterday").get_json()["error"]["code"] == "invalid_date"
+    assert client.post("/api/ingestion/refresh", json=["cisa_kev"]).get_json()["error"]["code"] == "invalid_refresh"
 
 
 def test_refresh_failure_is_logged_without_fabricating_records():

@@ -2,6 +2,9 @@
 .env
 .env.*
 !.env.example
+.flaskenv
+.flaskenv.*
+!.flaskenv.example
 
 # Python
 __pycache__/

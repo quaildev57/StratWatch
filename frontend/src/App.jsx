@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getHealth } from './api.js'
-import EmptyState from './components/EmptyState.jsx'
 import Icon from './components/Icon.jsx'
 import Panel from './components/Panel.jsx'
 import Sidebar, { pageTitles } from './components/Sidebar.jsx'
@@ -11,10 +10,8 @@ import GlobalIncidentMap from './pages/GlobalIncidentMap.jsx'
 import InvestigationWorkspace from './pages/InvestigationWorkspace.jsx'
 import ReportWorkspace from './pages/ReportWorkspace.jsx'
 import DashboardAnalytics from './pages/DashboardAnalytics.jsx'
-
-const pageContent = {
-  sources: { eyebrow: 'Source registry', title: 'Collection sources', description: 'Public source endpoints and their most recent collection status.', icon: 'sources', emptyTitle: 'No source syncs have been recorded', emptyDescription: 'Source details and last successful sync times will appear after ingestion services are configured.' },
-}
+import GlobalSearch from './pages/GlobalSearch.jsx'
+import SourceRegistry from './pages/SourceRegistry.jsx'
 
 function SectionHeading({ eyebrow, title, description, action }) {
   return (
@@ -43,16 +40,7 @@ function serviceStatus(connection, service) {
 
 function Overview() { return <DashboardAnalytics /> }
 
-function EmptyPage({ page }) {
-  const content = pageContent[page]
-  return <><SectionHeading eyebrow={content.eyebrow} title={content.title} description={content.description} /><Panel className="single-empty-panel"><EmptyState icon={content.icon} eyebrow="Workspace ready" title={content.emptyTitle} description={content.emptyDescription} /></Panel></>
-}
-
-function SearchPage({ query }) {
-  return <><SectionHeading eyebrow="Global search" title="Search records" description={query ? `Results for “${query}” across stored records and sources.` : 'Search by keyword, CVE identifier, publisher, or source.'} /><Panel className="single-empty-panel"><EmptyState icon="search" eyebrow="No stored records" title="Search is ready when collection is connected" description="There are no source records to search yet. Search will cover stored articles, advisories, vulnerabilities, and investigations." /></Panel></>
-}
-
-function SettingsPage({ connection, checkedAt, onRetry }) {
+function SettingsPage({ connection, checkedAt, onRetry, onNavigate }) {
   return (
     <>
       <SectionHeading eyebrow="Workspace settings" title="System status" description="Connection status for this research workspace." />
@@ -60,9 +48,9 @@ function SettingsPage({ connection, checkedAt, onRetry }) {
         <div className="status-list settings-status-list">
           <StatusRow icon="overview" label="Application API" value={serviceStatus(connection, 'api')} state={connection.services?.api === 'ok' ? 'good' : connection.status === 'degraded' ? 'bad' : 'neutral'} />
           <StatusRow icon="database" label="Persistent database" value={serviceStatus(connection, 'database')} state={connection.services?.database === 'ok' ? 'good' : connection.status === 'degraded' ? 'bad' : 'neutral'} />
-          <StatusRow icon="sources" label="External data collection" value="Not configured" />
           <StatusRow icon="clock" label="Last health check" value={checkedAt ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(checkedAt) : 'Not checked yet'} />
         </div>
+        <button className="secondary-button" type="button" onClick={() => onNavigate('sources')}>Open source registry <Icon name="arrow" size={15} /></button>
         {(connection.status === 'error' || connection.status === 'degraded') && <button className="secondary-button" type="button" onClick={onRetry}>Retry connection check <Icon name="arrow" size={15} /></button>}
       </Panel>
     </>
@@ -102,9 +90,9 @@ export default function App() {
           {activePage === 'map' && <GlobalIncidentMap />}
           {activePage === 'saved' && <InvestigationWorkspace />}
           {activePage === 'reports' && <ReportWorkspace />}
-          {pageContent[activePage] && <EmptyPage page={activePage} />}
-          {activePage === 'search' && <SearchPage query={searchQuery} />}
-          {activePage === 'settings' && <SettingsPage connection={connection} checkedAt={checkedAt} onRetry={retryHealth} />}
+          {activePage === 'sources' && <SourceRegistry />}
+          {activePage === 'search' && <GlobalSearch query={searchQuery} onNavigate={setActivePage} />}
+          {activePage === 'settings' && <SettingsPage connection={connection} checkedAt={checkedAt} onRetry={retryHealth} onNavigate={setActivePage} />}
           <footer className="page-footer"><span>STRATWATCH</span><span>Public-source research</span><span>Evidence before assessment</span></footer>
         </main>
       </div>

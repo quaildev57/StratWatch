@@ -18,6 +18,9 @@ from app.logging_config import configure_logging
 def create_app(config_object=Config):
     app = Flask(__name__)
     app.config.from_object(config_object)
+    secret_key = app.config.get("SECRET_KEY")
+    if not isinstance(secret_key, str) or not secret_key or secret_key.startswith("replace-with-") or (not app.config.get("TESTING") and len(secret_key) < 32):
+        raise RuntimeError("Set a unique SECRET_KEY of at least 32 characters before starting StratWatch.")
     configure_logging(app.config.get("LOG_LEVEL", "INFO"))
 
     Path(app.instance_path).mkdir(parents=True, exist_ok=True)

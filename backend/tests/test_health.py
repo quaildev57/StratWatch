@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+import pytest
 from sqlalchemy.exc import OperationalError
 
 from app import create_app
@@ -14,6 +15,21 @@ class TestConfig:
     LOG_LEVEL = "CRITICAL"
 
 
+def test_app_refuses_missing_or_example_secret_key():
+    class MissingSecretConfig(TestConfig):
+        SECRET_KEY = "replace-with-a-unique-random-secret"
+
+    with pytest.raises(RuntimeError, match="unique SECRET_KEY"):
+        create_app(MissingSecretConfig)
+
+    class ShortSecretConfig(TestConfig):
+        TESTING = False
+        SECRET_KEY = "too-short"
+
+    with pytest.raises(RuntimeError, match="at least 32 characters"):
+        create_app(ShortSecretConfig)
+
+
 def test_health_reports_api_and_database_available():
     app = create_app(TestConfig)
     with app.app_context():
@@ -26,6 +42,15 @@ def test_health_reports_api_and_database_available():
         "services": {"api": "ok", "database": "ok"},
     }
     execute.assert_called_once()
+
+
+def test_cors_only_allows_configured_frontend_origin():
+    app = create_app(TestConfig)
+    client = app.test_client()
+    allowed = client.get("/api/health", headers={"Origin": "http://localhost:5173"})
+    denied = client.get("/api/health", headers={"Origin": "https://untrusted.example"})
+    assert allowed.headers.get("Access-Control-Allow-Origin") == "http://localhost:5173"
+    assert denied.headers.get("Access-Control-Allow-Origin") is None
 
 
 def test_health_executes_against_a_real_test_database():
@@ -63,3 +88,20 @@ def test_health_reports_database_unavailable_without_internal_details():
         "services": {"api": "ok", "database": "unavailable"},
     }
     assert "connection refused" not in response.get_data(as_text=True)
+
+
+def test_unexpected_errors_and_unknown_routes_use_safe_responses():
+    app = create_app(TestConfig)
+
+    @app.get("/api/testing-error")
+    def trigger_error():
+        raise RuntimeError("sensitive database path")
+
+    client = app.test_client()
+    failure = client.get("/api/testing-error")
+    assert failure.status_code == 500
+    assert failure.get_json() == {"error": {"code": "internal_error", "message": "An unexpected server error occurred."}}
+    assert "sensitive database path" not in failure.get_data(as_text=True)
+    missing = client.get("/api/no-such-route")
+    assert missing.status_code == 404
+    assert missing.get_json()["error"]["code"] == "not_found"

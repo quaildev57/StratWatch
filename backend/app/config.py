@@ -1,8 +1,14 @@
 import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+
+load_dotenv(Path(__file__).resolve().parents[2] / ".env", override=False)
 
 
 class Config:
-    SECRET_KEY = os.getenv("SECRET_KEY", "development-only-change-me")
+    SECRET_KEY = os.getenv("SECRET_KEY")
     SQLALCHEMY_DATABASE_URI = os.getenv(
         "DATABASE_URL",
         "sqlite:///stratwatch.db",

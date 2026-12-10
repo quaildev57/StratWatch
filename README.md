@@ -22,9 +22,11 @@ backend/
   .flaskenv.example
 frontend/
   src/
-    components/       Shared navigation, status, table, panel, filter, and empty-state components
+    components/       Shared navigation, status, tables, panels, filters, and charts
+    pages/            Cyber, geopolitical, map, investigation, report, and analytics workspaces
     App.jsx            Responsive research dashboard and section navigation
     api.js             Reusable API client
+  tests/              API client and React component tests
   index.html
   package.json
   vite.config.js
@@ -39,7 +41,7 @@ frontend/
 
 ## Local setup
 
-1. Copy `.env.example` to `.env` and set a unique `SECRET_KEY`. SQLite is the default; no database server or `DATABASE_URL` override is needed.
+1. Copy `.env.example` to `.env` and replace `SECRET_KEY` with a unique random value. Generate one with `py -c "import secrets; print(secrets.token_hex(32))"`. Flask refuses to start with the example placeholder or a missing key. SQLite is the default; no database server or `DATABASE_URL` override is needed.
 2. Set up the backend:
 
    ```powershell
@@ -59,7 +61,7 @@ frontend/
    npm run dev
    ```
 
-The React app runs at `http://localhost:5173`; the Flask API runs at `http://localhost:5000`. The frontend reads its API base URL from `VITE_API_BASE_URL` in the repository `.env` file. The API health route is `GET /api/health`; it returns service status and whether the database can be reached. It does not expose credentials or internal errors.
+The React app runs at `http://localhost:5173`; the Flask API runs at `http://localhost:5000`. The frontend and backend read configuration from the repository root `.env` file. The API health route is `GET /api/health`; it returns service status and whether the database can be reached. It does not expose credentials or internal errors.
 
 The SQLite database file is created at `backend/instance/stratwatch.db` when the application first connects. Keep this local database file out of Git; the repository ignore rules already exclude SQLite files.
 
@@ -73,7 +75,7 @@ The SQLite database file is created at `backend/instance/stratwatch.db` when the
 | `VITE_API_BASE_URL` | API base URL used by the browser client |
 | `LOG_LEVEL` | Python log level (defaults to `INFO`) |
 
-The backend also loads `backend/.flaskenv` if present. See `backend/.flaskenv.example` for local CLI configuration.
+The Flask configuration loads the repository `.env` file directly. `backend/.flaskenv` may be used for local Flask CLI settings; see `backend/.flaskenv.example`. The frontend also reads the repository `.env` through Vite's configured `envDir`.
 
 ## Supporting libraries
 
@@ -102,6 +104,10 @@ The initial migration creates source, article, vulnerability, advisory, ATT&CK r
 
 ```powershell
 backend\.venv\Scripts\python.exe -m pytest
+backend\.venv\Scripts\python.exe -m pip_audit --local
+npm --prefix frontend test
+npm --prefix frontend run build
+npm --prefix frontend audit
 ```
 
 ## Data ingestion
@@ -129,4 +135,8 @@ The Intelligence Reports workspace creates reports from investigations with link
 
 The Overview dashboard now reads monthly CISA KEV/advisory trends, GDELT topic and publisher metadata distributions, source record coverage, and the latest ingestion outcomes from SQLite through `GET /api/analytics/summary`. Date windows and record totals are visible with each chart. GDELT country metadata is a publisher field rather than event geography; GDELT topic/classification counts are not verified incident categories. See [analytics methodology and API](docs/analytics.md).
 
-Frontend API tests run with `npm test` from `frontend/` (Node's built-in test runner, no extra test framework dependency).
+Global search fans out across stored GDELT articles, CISA advisories, CISA KEV records, and investigations, retaining original source links. The Source Registry displays configured public endpoints and collection health and can request a refresh of all registered sources.
+
+The frontend test command runs API-client tests with Node's test runner and React component tests with Vitest, jsdom, and Testing Library. The Flask API routes, database aggregates, ingestion parsers, validation, and error responses are covered by pytest. `pip-audit` and `npm audit` check Python and JavaScript dependencies. See [REST API reference](docs/api.md) for the complete route and payload guide.
+
+For the test inventory, security configuration, and coverage limits, see [testing and security notes](docs/testing-security.md). The Vite and Vitest versions are kept on patched releases; npm advisories should be checked with `npm audit` when the registry is reachable.

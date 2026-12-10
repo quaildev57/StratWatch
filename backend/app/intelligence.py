@@ -100,7 +100,11 @@ def ingestion_status():
 
 @intelligence_bp.post("/ingestion/refresh")
 def refresh():
-    body = request.get_json(silent=True) or {}
+    body = request.get_json(silent=True)
+    if body is None:
+        body = {}
+    if not isinstance(body, dict):
+        return jsonify(error={"code": "invalid_refresh", "message": "A JSON object is required for a source refresh request."}), 400
     keys = body.get("sources")
     if keys is not None and (not isinstance(keys, list) or not all(isinstance(key, str) for key in keys)):
         return jsonify(error={"code": "invalid_sources", "message": "sources must be an array of source keys."}), 400
@@ -447,7 +451,7 @@ def set_geographic_location(article_id):
     evidence_note = body.get("evidence_note")
     if not isinstance(label, str) or not 2 <= len(label.strip()) <= 180:
         return jsonify(error={"code": "invalid_location", "message": "location_label must contain 2 to 180 characters."}), 400
-    if evidence_type not in {"source_reported", "official_statement"}:
+    if not isinstance(evidence_type, str) or evidence_type not in {"source_reported", "official_statement"}:
         return jsonify(error={"code": "invalid_evidence_type", "message": "evidence_type must be source_reported or official_statement."}), 400
     parsed_url = urlsplit(evidence_url.strip()) if isinstance(evidence_url, str) else None
     if not parsed_url or parsed_url.scheme not in {"http", "https"} or not parsed_url.hostname or parsed_url.username or parsed_url.password:
