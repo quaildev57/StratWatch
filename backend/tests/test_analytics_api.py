@@ -1,4 +1,4 @@
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 
 from app import create_app
 from app.extensions import db
@@ -25,7 +25,7 @@ def analytics_client():
         today = datetime.now(timezone.utc)
         article = Article(external_id="e" * 64, source=gdelt, title="Reported public development", url="https://publisher.example/story", publisher="Example Press", published_at=today, classification="reported_news", source_metadata={"sourceCountry": "Japan"})
         article.topic_tags.append(ArticleTopic(topic_key="regional_security"))
-        db.session.add_all([article, Vulnerability(cve_id="CVE-2026-0001", source=kev, date_added=date.today(), source_url=kev.source_url), Advisory(external_id="test-advisory", source=advisories, title="Official advisory", source_url="https://cisa.gov/advisory", published_at=today), IngestionLog(run_id="test-run", source=gdelt, status="success", records_seen=1, records_created=1)])
+        db.session.add_all([article, Vulnerability(cve_id="CVE-2026-0001", source=kev, date_added=today.date(), source_url=kev.source_url), Advisory(external_id="test-advisory", source=advisories, title="Official advisory", source_url="https://cisa.gov/advisory", published_at=today), IngestionLog(run_id="test-run", source=gdelt, status="success", records_seen=1, records_created=1)])
         db.session.commit()
     return app.test_client()
 

@@ -9,6 +9,8 @@ StratWatch ingests public, source-attributed material. It does not assert that a
 | GDELT DOC 2.0 | [Documented DOC API](https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/) | Recent article results, title, original URL, domain, seen date, and available country/language metadata. Classified as reported news, not confirmed events. |
 | MITRE ATT&CK Enterprise | [Official STIX data](https://attack.mitre.org/resources/attack-data-and-tools/) | Tactic and technique reference records with official links. This knowledge base is not automatically attributed to collected articles or incidents. |
 
+Public-source responses are bounded at 64 MiB so the official ATT&CK Enterprise STIX bundle (about 53 MiB) can be collected while unusually large responses remain capped.
+
 ## Refresh and status
 
 `POST /api/ingestion/refresh` accepts an optional JSON body such as `{"sources":["cisa_kev","gdelt"]}`. Omitting `sources` requests all configured sources. The API returns `202` and a run identifier; ingestion proceeds in a single background worker. A concurrent refresh returns `409`. `GET /api/ingestion/status` reports source last-attempt, last-success, last-status, upstream update date when available, and recent per-source logs. Failures are recorded without inserting replacement or synthetic records.

@@ -4,7 +4,7 @@ from app.ingestion.http import ExternalSourceError, fetch_json
 from app.models import AttackTactic, AttackTechnique
 
 SOURCE_KEY = "mitre_attack"
-ATTACK_DOMAIN = "enterprise-attack"
+ATTACK_DOMAIN = "mitre-attack"
 
 
 def sync(session):

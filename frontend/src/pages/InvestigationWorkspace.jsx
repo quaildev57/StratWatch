@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { addInvestigationNote, addInvestigationSource, createInvestigation, getAdvisories, getArticles, getInvestigation, getInvestigations, getVulnerabilities, removeInvestigationSource, updateInvestigation } from '../api.js'
 import EmptyState from '../components/EmptyState.jsx'
+import Icon from '../components/Icon.jsx'
 import Panel from '../components/Panel.jsx'
 
 const verificationOptions = [

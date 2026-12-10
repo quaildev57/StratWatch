@@ -46,13 +46,13 @@ function MapCanvas({ locations, selectedId, onSelect }) {
 
   useEffect(() => {
     if (!container.current || map.current) return undefined
-    map.current = L.map(container.current, { preferCanvas: true, scrollWheelZoom: false }).setView([20, 0], 2)
-    clusters.current = L.markerClusterGroup({ showCoverageOnHover: false, spiderfyOnMaxZoom: true, maxClusterRadius: 54 })
-    map.current.addLayer(clusters.current)
+    map.current = L.map(container.current, { preferCanvas: true, scrollWheelZoom: false, maxZoom: 19 }).setView([20, 0], 2)
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(map.current)
+    clusters.current = L.markerClusterGroup({ showCoverageOnHover: false, spiderfyOnMaxZoom: true, maxClusterRadius: 54 })
+    map.current.addLayer(clusters.current)
     const resize = window.setTimeout(() => map.current?.invalidateSize(), 0)
     setReady(true)
     return () => {

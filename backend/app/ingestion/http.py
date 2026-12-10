@@ -4,7 +4,8 @@ from urllib.request import Request, urlopen
 
 
 USER_AGENT = "StratWatch/0.1 (public-source research; contact: repository issue tracker)"
-MAX_RESPONSE_BYTES = 20 * 1024 * 1024
+MAX_RESPONSE_MIB = 64
+MAX_RESPONSE_BYTES = MAX_RESPONSE_MIB * 1024 * 1024
 
 
 class ExternalSourceError(RuntimeError):
@@ -20,7 +21,7 @@ def fetch_bytes(url, timeout=30):
         with urlopen(request, timeout=timeout) as response:
             payload = response.read(MAX_RESPONSE_BYTES + 1)
             if len(payload) > MAX_RESPONSE_BYTES:
-                raise ExternalSourceError("Source response exceeded the 20 MiB limit.")
+                raise ExternalSourceError(f"Source response exceeded the {MAX_RESPONSE_MIB} MiB limit.")
             return payload
     except HTTPError as error:
         raise ExternalSourceError(f"Source returned HTTP {error.code}.") from error

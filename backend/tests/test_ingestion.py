@@ -74,9 +74,9 @@ def test_gdelt_deduplicates_urls_and_marks_as_reported_news():
 def test_mitre_sync_adds_reference_tactics_and_techniques_without_attribution():
     app = setup_app()
     payload = {"objects": [
-        {"type": "x-mitre-tactic", "name": "Initial Access", "x_mitre_shortname": "initial-access", "external_references": [{"source_name": "enterprise-attack", "external_id": "TA0001", "url": "https://attack.mitre.org/tactics/TA0001/"}]},
-        {"type": "attack-pattern", "name": "Exploit Public-Facing Application", "description": "Reference description", "x_mitre_is_subtechnique": False, "kill_chain_phases": [{"kill_chain_name": "enterprise-attack", "phase_name": "initial-access"}], "external_references": [{"source_name": "enterprise-attack", "external_id": "T1190", "url": "https://attack.mitre.org/techniques/T1190/"}]},
-        {"type": "attack-pattern", "name": "Deprecated", "x_mitre_deprecated": True, "external_references": [{"source_name": "enterprise-attack", "external_id": "T9999"}]},
+        {"type": "x-mitre-tactic", "name": "Initial Access", "x_mitre_shortname": "initial-access", "external_references": [{"source_name": "mitre-attack", "external_id": "TA0001", "url": "https://attack.mitre.org/tactics/TA0001/"}]},
+        {"type": "attack-pattern", "name": "Exploit Public-Facing Application", "description": "Reference description", "x_mitre_is_subtechnique": False, "kill_chain_phases": [{"kill_chain_name": "mitre-attack", "phase_name": "initial-access"}], "external_references": [{"source_name": "mitre-attack", "external_id": "T1190", "url": "https://attack.mitre.org/techniques/T1190/"}]},
+        {"type": "attack-pattern", "name": "Deprecated", "x_mitre_deprecated": True, "external_references": [{"source_name": "mitre-attack", "external_id": "T9999"}]},
     ]}
     with app.app_context(), patch("app.ingestion.mitre_attack.fetch_json", return_value=payload):
         sync_mitre(db.session)
