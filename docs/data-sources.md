@@ -31,6 +31,12 @@ Article records are deduplicated by SHA-256 of the original URL. Topic labels ar
 - `GET /api/geography/events?topic=&location=&date_from=&date_to=&limit=1000`
 - `POST /api/geography/events/<article_id>/location`
 - `DELETE /api/geography/events/<article_id>/location`
+- `GET /api/investigations`
+- `POST /api/investigations`
+- `GET /api/investigations/<id>`
+- `PUT /api/investigations/<id>`
+- `POST /api/investigations/<id>/notes`
+- `POST /api/investigations/<id>/sources`
 - `GET /api/mitre/tactics`
 - `GET /api/mitre/techniques`
 

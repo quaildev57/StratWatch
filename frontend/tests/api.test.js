@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { deleteArticleLocation, getAdvisories, getArticles, getGeographicEvents, getHealth, getVulnerability, getVulnerabilities, requestRefresh, setArticleLocation, setArticleSaved } from '../src/api.js'
+import { addInvestigationNote, addInvestigationSource, createInvestigation, deleteArticleLocation, getAdvisories, getArticles, getGeographicEvents, getHealth, getInvestigation, getInvestigations, getVulnerability, getVulnerabilities, removeInvestigationSource, requestRefresh, setArticleLocation, setArticleSaved, setVulnerabilitySaved, updateInvestigation } from '../src/api.js'
 
 async function withFetch(handler, callback) {
   const original = globalThis.fetch
@@ -83,4 +83,54 @@ test('location evidence is submitted and can be removed', async () => {
     assert.equal(options.method, 'DELETE')
     return Response.json({ data: { removed: true } })
   }, async () => assert.equal((await deleteArticleLocation(14)).data.removed, true))
+})
+
+test('investigation actions use the persistent workspace REST endpoints', async () => {
+  await withFetch(async (url, options) => {
+    assert.equal(url, 'http://localhost:5000/api/investigations')
+    assert.equal(options.method, 'POST')
+    assert.deepEqual(JSON.parse(options.body), { title: 'Regional infrastructure review' })
+    return Response.json({ data: { id: 8 } }, { status: 201 })
+  }, async () => assert.equal((await createInvestigation({ title: 'Regional infrastructure review' })).data.id, 8))
+
+  await withFetch(async (url) => {
+    assert.equal(url, 'http://localhost:5000/api/investigations?verification_status=disputed&page=1&per_page=25')
+    return Response.json({ data: [] })
+  }, async () => assert.deepEqual((await getInvestigations({ verification_status: 'disputed', page: 1, per_page: 25 })).data, []))
+
+  await withFetch(async (url) => {
+    assert.equal(url, 'http://localhost:5000/api/investigations/8')
+    return Response.json({ data: { id: 8 } })
+  }, async () => assert.equal((await getInvestigation(8)).data.id, 8))
+
+  await withFetch(async (_url, options) => {
+    assert.equal(options.method, 'PUT')
+    assert.deepEqual(JSON.parse(options.body), { verification_status: 'partially_corroborated' })
+    return Response.json({ data: { id: 8 } })
+  }, async () => assert.equal((await updateInvestigation(8, { verification_status: 'partially_corroborated' })).data.id, 8))
+
+  await withFetch(async (_url, options) => {
+    assert.deepEqual(JSON.parse(options.body), { type: 'contradictory_report', content: 'A second source disputes the reported timing.' })
+    return Response.json({ data: { id: 19 } }, { status: 201 })
+  }, async () => assert.equal((await addInvestigationNote(8, { type: 'contradictory_report', content: 'A second source disputes the reported timing.' })).data.id, 19))
+
+  await withFetch(async (_url, options) => {
+    assert.deepEqual(JSON.parse(options.body), { type: 'article', id: 31, link_role: 'supporting' })
+    return Response.json({ data: { id: 22 } }, { status: 201 })
+  }, async () => assert.equal((await addInvestigationSource(8, { type: 'article', id: 31, link_role: 'supporting' })).data.id, 22))
+
+  await withFetch(async (url, options) => {
+    assert.equal(url, 'http://localhost:5000/api/investigations/8/sources/22')
+    assert.equal(options.method, 'DELETE')
+    return Response.json({ data: { removed: true } })
+  }, async () => assert.equal((await removeInvestigationSource(8, 22)).data.removed, true))
+})
+
+test('vulnerability save state uses the CVE keyed API', async () => {
+  await withFetch(async (url, options) => {
+    assert.equal(url, 'http://localhost:5000/api/vulnerabilities/CVE-2026-1234/saved')
+    assert.equal(options.method, 'PUT')
+    assert.deepEqual(JSON.parse(options.body), { saved: true })
+    return Response.json({ data: { cve_id: 'CVE-2026-1234', is_saved: true } })
+  }, async () => assert.equal((await setVulnerabilitySaved('CVE-2026-1234', true)).data.is_saved, true))
 })

@@ -37,6 +37,7 @@ export async function getHealth(signal) {
 
 export function getVulnerabilities(params, signal) { return request(`/vulnerabilities${queryString(params)}`, { signal }) }
 export function getVulnerability(cveId, signal) { return request(`/vulnerabilities/${encodeURIComponent(cveId)}`, { signal }) }
+export function setVulnerabilitySaved(cveId, saved) { return request(`/vulnerabilities/${encodeURIComponent(cveId)}/saved`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ saved }) }) }
 export function getAdvisories(params, signal) { return request(`/advisories${queryString(params)}`, { signal }) }
 export function getArticles(params, signal) { return request(`/articles${queryString(params)}`, { signal }) }
 export function getArticle(articleId, signal) { return request(`/articles/${encodeURIComponent(articleId)}`, { signal }) }
@@ -56,3 +57,10 @@ export function getIngestionStatus(signal) { return request('/ingestion/status',
 export function requestRefresh(sources) {
   return request('/ingestion/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sources }) })
 }
+export function getInvestigations(params, signal) { return request(`/investigations${queryString(params)}`, { signal }) }
+export function createInvestigation(investigation) { return request('/investigations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(investigation) }) }
+export function getInvestigation(investigationId, signal) { return request(`/investigations/${encodeURIComponent(investigationId)}`, { signal }) }
+export function updateInvestigation(investigationId, changes) { return request(`/investigations/${encodeURIComponent(investigationId)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(changes) }) }
+export function addInvestigationNote(investigationId, note) { return request(`/investigations/${encodeURIComponent(investigationId)}/notes`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(note) }) }
+export function addInvestigationSource(investigationId, source) { return request(`/investigations/${encodeURIComponent(investigationId)}/sources`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(source) }) }
+export function removeInvestigationSource(investigationId, evidenceId) { return request(`/investigations/${encodeURIComponent(investigationId)}/sources/${encodeURIComponent(evidenceId)}`, { method: 'DELETE' }) }

@@ -10,11 +10,11 @@ import Topbar from './components/Topbar.jsx'
 import CyberIntelligence from './pages/CyberIntelligence.jsx'
 import GeopoliticalMonitor from './pages/GeopoliticalMonitor.jsx'
 import GlobalIncidentMap from './pages/GlobalIncidentMap.jsx'
+import InvestigationWorkspace from './pages/InvestigationWorkspace.jsx'
 
 const pageContent = {
   reports: { eyebrow: 'Intelligence reports', title: 'Research outputs', description: 'Structured reports that keep evidence, analysis, confidence, and limitations distinct.', icon: 'report', emptyTitle: 'No reports have been saved', emptyDescription: 'Reports created from stored records and researcher notes will be listed here.' },
   sources: { eyebrow: 'Source registry', title: 'Collection sources', description: 'Public source endpoints and their most recent collection status.', icon: 'sources', emptyTitle: 'No source syncs have been recorded', emptyDescription: 'Source details and last successful sync times will appear after ingestion services are configured.' },
-  saved: { eyebrow: 'Saved investigations', title: 'Research in progress', description: 'Saved evidence, researcher notes, confidence assessments, and open questions.', icon: 'saved', emptyTitle: 'No investigations have been saved', emptyDescription: 'Articles and vulnerabilities can be attached to investigations once research storage is available.' },
 }
 
 const tableColumns = [
@@ -142,6 +142,7 @@ export default function App() {
           {activePage === 'cyber' && <CyberIntelligence />}
           {activePage === 'geopolitics' && <GeopoliticalMonitor />}
           {activePage === 'map' && <GlobalIncidentMap />}
+          {activePage === 'saved' && <InvestigationWorkspace />}
           {pageContent[activePage] && <EmptyPage page={activePage} />}
           {activePage === 'search' && <SearchPage query={searchQuery} />}
           {activePage === 'settings' && <SettingsPage connection={connection} checkedAt={checkedAt} onRetry={retryHealth} />}

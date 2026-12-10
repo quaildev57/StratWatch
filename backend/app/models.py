@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import Index
+from sqlalchemy import CheckConstraint, Index, UniqueConstraint
 
 from app.extensions import db
 
@@ -117,6 +117,71 @@ class Vulnerability(db.Model):
     last_updated_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utc_now, onupdate=utc_now)
 
     source = db.relationship("Source")
+    saved_record = db.relationship("SavedVulnerability", back_populates="vulnerability", cascade="all, delete-orphan", uselist=False)
+
+
+class SavedVulnerability(db.Model):
+    __tablename__ = "saved_vulnerabilities"
+
+    id = db.Column(db.Integer, primary_key=True)
+    vulnerability_id = db.Column(db.Integer, db.ForeignKey("vulnerabilities.id", ondelete="CASCADE"), nullable=False, unique=True)
+    saved_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utc_now)
+
+    vulnerability = db.relationship("Vulnerability", back_populates="saved_record")
+
+
+class Investigation(db.Model):
+    __tablename__ = "investigations"
+    __table_args__ = (Index("ix_investigations_updated_at", "updated_at"),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(240), nullable=False)
+    summary = db.Column(db.Text)
+    status = db.Column(db.String(24), nullable=False, default="open")
+    verification_status = db.Column(db.String(32), nullable=False, default="unreviewed")
+    confidence_level = db.Column(db.String(16), nullable=False, default="unassessed")
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utc_now)
+    updated_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utc_now, onupdate=utc_now)
+
+    evidence_items = db.relationship("InvestigationEvidence", back_populates="investigation", cascade="all, delete-orphan", order_by="InvestigationEvidence.added_at.desc()")
+    notes = db.relationship("InvestigationNote", back_populates="investigation", cascade="all, delete-orphan", order_by="InvestigationNote.created_at.desc()")
+
+
+class InvestigationEvidence(db.Model):
+    __tablename__ = "investigation_evidence"
+    __table_args__ = (
+        CheckConstraint("(CASE WHEN article_id IS NULL THEN 0 ELSE 1 END + CASE WHEN advisory_id IS NULL THEN 0 ELSE 1 END + CASE WHEN vulnerability_id IS NULL THEN 0 ELSE 1 END) = 1", name="ck_investigation_evidence_one_record"),
+        UniqueConstraint("investigation_id", "article_id", name="uq_investigation_article"),
+        UniqueConstraint("investigation_id", "advisory_id", name="uq_investigation_advisory"),
+        UniqueConstraint("investigation_id", "vulnerability_id", name="uq_investigation_vulnerability"),
+        Index("ix_investigation_evidence_added_at", "added_at"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    investigation_id = db.Column(db.Integer, db.ForeignKey("investigations.id", ondelete="CASCADE"), nullable=False)
+    article_id = db.Column(db.Integer, db.ForeignKey("articles.id", ondelete="RESTRICT"))
+    advisory_id = db.Column(db.Integer, db.ForeignKey("advisories.id", ondelete="RESTRICT"))
+    vulnerability_id = db.Column(db.Integer, db.ForeignKey("vulnerabilities.id", ondelete="RESTRICT"))
+    link_role = db.Column(db.String(24), nullable=False, default="related")
+    added_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utc_now)
+
+    investigation = db.relationship("Investigation", back_populates="evidence_items")
+    article = db.relationship("Article")
+    advisory = db.relationship("Advisory")
+    vulnerability = db.relationship("Vulnerability")
+
+
+class InvestigationNote(db.Model):
+    __tablename__ = "investigation_notes"
+    __table_args__ = (Index("ix_investigation_notes_created_at", "created_at"),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    investigation_id = db.Column(db.Integer, db.ForeignKey("investigations.id", ondelete="CASCADE"), nullable=False)
+    note_type = db.Column(db.String(32), nullable=False)
+    content = db.Column(db.Text, nullable=False)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utc_now)
+
+    investigation = db.relationship("Investigation", back_populates="notes")
 
 
 class Advisory(db.Model):

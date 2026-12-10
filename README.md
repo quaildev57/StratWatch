@@ -120,4 +120,6 @@ The Geopolitical Monitor reads persisted GDELT articles with topic, date, publis
 
 The Global Incident Map uses Leaflet with marker clustering. Locations require a public evidence URL, a note explaining the coordinate support, and explicit confirmation that the source supports the coordinate pair. The map does not geocode, estimate coordinates, or treat publisher locations as event locations. See [map methodology and endpoints](docs/data-sources.md#geographic-location-evidence).
 
+The Saved Investigations workspace supports researcher-controlled verification labels, confidence, append-only categorized notes, and source links to collected articles, CISA advisories, and KEV vulnerabilities. Saved articles and vulnerabilities persist in SQLite for this shared local workspace. See [research workspace behavior and API](docs/research-workspace.md).
+
 Frontend API tests run with `npm test` from `frontend/` (Node's built-in test runner, no extra test framework dependency).

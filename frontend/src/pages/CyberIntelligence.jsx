@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { getAdvisories, getAttackTactics, getAttackTechniques, getIngestionStatus, getVulnerabilities, requestRefresh } from '../api.js'
+import { getAdvisories, getAttackTactics, getAttackTechniques, getIngestionStatus, getVulnerabilities, requestRefresh, setVulnerabilitySaved } from '../api.js'
 import EmptyState from '../components/EmptyState.jsx'
 import Icon from '../components/Icon.jsx'
 import Panel from '../components/Panel.jsx'
@@ -38,6 +38,7 @@ export default function CyberIntelligence() {
   const [search, setSearch] = useState('')
   const [vendor, setVendor] = useState('')
   const [product, setProduct] = useState('')
+  const [savedOnly, setSavedOnly] = useState(false)
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
   const [applied, setApplied] = useState({})
@@ -55,6 +56,8 @@ export default function CyberIntelligence() {
   const [sourceStatus, setSourceStatus] = useState([])
   const [sourceStatusError, setSourceStatusError] = useState('')
   const [reload, setReload] = useState(0)
+  const [savingCve, setSavingCve] = useState('')
+  const [saveError, setSaveError] = useState('')
 
   const load = useCallback(async (signal) => {
     setLoading(true)
@@ -130,7 +133,7 @@ export default function CyberIntelligence() {
   const applyFilters = (event) => {
     event.preventDefault()
     const common = { search, date_from: dateFrom, date_to: dateTo }
-    setApplied(section === 'vulnerabilities' ? { ...common, vendor, product } : common)
+    setApplied(section === 'vulnerabilities' ? { ...common, vendor, product, saved: savedOnly ? 'true' : '' } : common)
     setPage(1)
   }
 
@@ -142,6 +145,22 @@ export default function CyberIntelligence() {
 
   const retry = () => setReload((value) => value + 1)
 
+  const toggleSaved = async (item) => {
+    setSavingCve(item.cve_id)
+    setSaveError('')
+    try {
+      const result = await setVulnerabilitySaved(item.cve_id, !item.is_saved)
+      const updated = { ...item, is_saved: result.data.is_saved }
+      setRecords((current) => current.map((record) => record.cve_id === item.cve_id ? updated : record))
+      setSelected((current) => current?.cve_id === item.cve_id ? updated : current)
+      if (savedOnly && item.is_saved) setReload((value) => value + 1)
+    } catch (cause) {
+      setSaveError(cause.message || 'Saved vulnerability state could not be updated.')
+    } finally {
+      setSavingCve('')
+    }
+  }
+
   return (
     <>
       <div className="section-heading cyber-heading">
@@ -152,6 +171,7 @@ export default function CyberIntelligence() {
         <span>{refreshMessage || sourceStatusError || 'Source collection is manual. Records appear here after a successful sync.'}</span>
         {sourceStatus.map((source) => <span className={`source-chip source-chip--${source.last_status}`} key={source.key} title={source.last_error || undefined}>{source.publisher}: {source.last_status}{source.last_success_at ? ` · ${timestampLabel(source.last_success_at)}` : ''}{source.last_error && <small>{source.last_error}</small>}</span>)}
       </div>
+      {saveError && <p className="cyber-save-error" role="alert">{saveError}</p>}
       <Panel className="cyber-workspace">
         <div className="cyber-tabs" role="tablist" aria-label="Cyber intelligence data">
           {sections.map((item) => <button key={item.key} id={`cyber-tab-${item.key}`} type="button" role="tab" aria-selected={section === item.key} className={`cyber-tab ${section === item.key ? 'cyber-tab--active' : ''}`} onClick={() => { setSection(item.key); setPage(1); setSelected(null) }}>{item.label}</button>)}
@@ -162,6 +182,7 @@ export default function CyberIntelligence() {
             <label className="cyber-filter"><span>Vendor</span><input value={vendor} onChange={(event) => setVendor(event.target.value)} placeholder="Any vendor" /></label>
             <label className="cyber-filter"><span>Product</span><input value={product} onChange={(event) => setProduct(event.target.value)} placeholder="Any product" /></label>
           </>}
+          {section === 'vulnerabilities' && <label className="cyber-saved-filter"><input type="checkbox" checked={savedOnly} onChange={(event) => setSavedOnly(event.target.checked)} />Saved vulnerabilities</label>}
           <label className="cyber-filter cyber-filter--date"><span>Added / published from</span><input aria-label="Date from" type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} /></label>
           <label className="cyber-filter cyber-filter--date"><span>To</span><input aria-label="Date to" type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} /></label>
           <button className="secondary-button cyber-apply" type="submit">Apply filters</button>
@@ -169,9 +190,9 @@ export default function CyberIntelligence() {
 
         {section === 'vulnerabilities' && <>
           <div className="cyber-table-meta"><span>CISA Known Exploited Vulnerabilities Catalog</span><span>{loading ? 'Updating…' : `${pagination.total} source records`}</span></div>
-          <div className="table-wrap cyber-table-wrap"><table className="data-table cyber-table"><thead><tr><th scope="col">CVE</th><th scope="col">Vulnerability</th><th scope="col">Vendor / product</th><th scope="col">Added</th><th scope="col">Ransomware use</th></tr></thead><tbody>
-            {!loading && !error && records.map((item) => <tr key={item.cve_id}><td><button className="record-link mono" type="button" onClick={() => setSelected(item)}>{item.cve_id}</button></td><td><button className="record-link record-name" type="button" onClick={() => setSelected(item)}>{item.name || item.description || 'Name not supplied'}</button></td><td>{item.vendor || 'Not supplied'}<span className="cell-secondary">{item.product || 'Product not supplied'}</span></td><td className="mono">{dateLabel(item.date_added)}</td><td><span className="value-tag">{item.known_ransomware_use || 'Not supplied'}</span></td></tr>)}
-            {!loading && !error && records.length === 0 && <tr><td colSpan="5"><DataState loading={false} rows={records} emptyTitle="No CISA KEV records found" emptyDescription="Refresh the official catalog or adjust the filters. A KEV listing indicates CISA identifies the vulnerability as exploited; it does not establish an attack against a specific organisation." /></td></tr>}
+          <div className="table-wrap cyber-table-wrap"><table className="data-table cyber-table"><thead><tr><th scope="col">CVE</th><th scope="col">Vulnerability</th><th scope="col">Vendor / product</th><th scope="col">Added</th><th scope="col">Ransomware use</th><th scope="col">Research</th></tr></thead><tbody>
+            {!loading && !error && records.map((item) => <tr key={item.cve_id}><td><button className="record-link mono" type="button" onClick={() => setSelected(item)}>{item.cve_id}</button></td><td><button className="record-link record-name" type="button" onClick={() => setSelected(item)}>{item.name || item.description || 'Name not supplied'}</button></td><td>{item.vendor || 'Not supplied'}<span className="cell-secondary">{item.product || 'Product not supplied'}</span></td><td className="mono">{dateLabel(item.date_added)}</td><td><span className="value-tag">{item.known_ransomware_use || 'Not supplied'}</span></td><td><button className={`save-button${item.is_saved ? ' save-button--active' : ''}`} type="button" disabled={savingCve === item.cve_id} aria-pressed={item.is_saved} onClick={() => toggleSaved(item)}>{item.is_saved ? 'Saved' : 'Save'}</button></td></tr>)}
+            {!loading && !error && records.length === 0 && <tr><td colSpan="6"><DataState loading={false} rows={records} emptyTitle="No CISA KEV records found" emptyDescription="Refresh the official catalog or adjust the filters. A KEV listing indicates CISA identifies the vulnerability as exploited; it does not establish an attack against a specific organisation." /></td></tr>}
           </tbody></table>{loading && <DataState loading rows={[]} />}{error && <DataState error={error} rows={[]} onRetry={retry} />}</div>
           <Pagination page={pagination.page} pages={pagination.pages} onChange={setPage} />
         </>}
@@ -192,7 +213,7 @@ export default function CyberIntelligence() {
           {!loading && !error && <div className="attack-layout"><section className="attack-tactics"><h2>Tactics <span>{tactics.length}</span></h2>{tactics.map((tactic) => <a className="tactic-row" href={tactic.url} target="_blank" rel="noreferrer" key={tactic.id}><span className="mono">{tactic.id}</span><span>{tactic.name}</span></a>)}</section><section className="attack-techniques"><h2>Techniques <span>{filteredTechniques.length} shown · {techniques.length} total</span></h2>{filteredTechniques.length ? filteredTechniques.map((technique) => <article className="technique-row" key={technique.id}><div className="technique-top"><a className="mono record-link" href={technique.url} target="_blank" rel="noreferrer">{technique.id}</a><strong>{technique.name}</strong>{technique.is_subtechnique && <span className="value-tag">Sub-technique</span>}</div><p>{technique.description || 'Description not supplied by MITRE.'}</p><div className="advisory-tags">{technique.tactics.map((id) => <span className="value-tag" key={id}>{tactics.find((item) => item.id === id)?.name || id}</span>)}</div></article>) : <EmptyState icon="search" eyebrow="No matching techniques" title="No ATT&CK entries match" description="Try a technique name, identifier, or tactic label." compact />}</section></div>}
         </>}
       </Panel>
-      {selected && <div className="detail-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null) }}><section className="vulnerability-detail" role="dialog" aria-modal="true" aria-labelledby="vuln-detail-title"><div className="detail-heading"><div><p className="eyebrow">CISA KEV record</p><h2 id="vuln-detail-title" className="mono">{selected.cve_id}</h2></div><button className="icon-button" type="button" aria-label="Close vulnerability details" onClick={() => setSelected(null)}>×</button></div><h3>{selected.name || 'Vulnerability name not supplied'}</h3><p className="detail-description">{selected.description || 'CISA did not supply a description.'}</p><dl className="detail-fields"><div><dt>Vendor</dt><dd>{selected.vendor || 'Not supplied'}</dd></div><div><dt>Product</dt><dd>{selected.product || 'Not supplied'}</dd></div><div><dt>Date added</dt><dd>{dateLabel(selected.date_added)}</dd></div><div><dt>Due date</dt><dd>{dateLabel(selected.due_date)}</dd></div><div><dt>Known ransomware campaign use</dt><dd>{selected.known_ransomware_use || 'Not supplied'}</dd></div></dl><p className="detail-caveat">CISA inclusion indicates known exploitation. It does not confirm a specific victim, campaign, or severity.</p><a className="secondary-button detail-source" href={selected.source_url} target="_blank" rel="noreferrer">Open original CISA catalogue <Icon name="arrow" size={15} /></a></section></div>}
+      {selected && <div className="detail-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null) }}><section className="vulnerability-detail" role="dialog" aria-modal="true" aria-labelledby="vuln-detail-title"><div className="detail-heading"><div><p className="eyebrow">CISA KEV record</p><h2 id="vuln-detail-title" className="mono">{selected.cve_id}</h2></div><button className="icon-button" type="button" aria-label="Close vulnerability details" onClick={() => setSelected(null)}>×</button></div><h3>{selected.name || 'Vulnerability name not supplied'}</h3><p className="detail-description">{selected.description || 'CISA did not supply a description.'}</p><dl className="detail-fields"><div><dt>Vendor</dt><dd>{selected.vendor || 'Not supplied'}</dd></div><div><dt>Product</dt><dd>{selected.product || 'Not supplied'}</dd></div><div><dt>Date added</dt><dd>{dateLabel(selected.date_added)}</dd></div><div><dt>Due date</dt><dd>{dateLabel(selected.due_date)}</dd></div><div><dt>Known ransomware campaign use</dt><dd>{selected.known_ransomware_use || 'Not supplied'}</dd></div></dl><p className="detail-caveat">CISA inclusion indicates known exploitation. It does not confirm a specific victim, campaign, or severity.</p><div className="geo-detail-actions"><button className={`secondary-button${selected.is_saved ? ' save-button--active' : ''}`} type="button" disabled={savingCve === selected.cve_id} onClick={() => toggleSaved(selected)}>{selected.is_saved ? 'Remove saved vulnerability' : 'Save for investigation'}</button><a className="secondary-button detail-source" href={selected.source_url} target="_blank" rel="noreferrer">Open original CISA catalogue <Icon name="arrow" size={15} /></a></div></section></div>}
     </>
   )
 }
