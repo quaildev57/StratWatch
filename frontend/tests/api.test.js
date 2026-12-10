@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { addInvestigationNote, addInvestigationSource, createInvestigation, deleteArticleLocation, getAdvisories, getArticles, getGeographicEvents, getHealth, getInvestigation, getInvestigations, getVulnerability, getVulnerabilities, removeInvestigationSource, requestRefresh, setArticleLocation, setArticleSaved, setVulnerabilitySaved, updateInvestigation } from '../src/api.js'
+import { addInvestigationNote, addInvestigationSource, createInvestigation, createReport, deleteArticleLocation, downloadReport, getAdvisories, getArticles, getGeographicEvents, getHealth, getInvestigation, getInvestigations, getReport, getReports, getVulnerability, getVulnerabilities, removeInvestigationSource, requestRefresh, setArticleLocation, setArticleSaved, setVulnerabilitySaved, updateInvestigation, updateReport } from '../src/api.js'
 
 async function withFetch(handler, callback) {
   const original = globalThis.fetch
@@ -133,4 +133,17 @@ test('vulnerability save state uses the CVE keyed API', async () => {
     assert.deepEqual(JSON.parse(options.body), { saved: true })
     return Response.json({ data: { cve_id: 'CVE-2026-1234', is_saved: true } })
   }, async () => assert.equal((await setVulnerabilitySaved('CVE-2026-1234', true)).data.is_saved, true))
+})
+
+test('reports use persistent create, list, detail, update and PDF endpoints', async () => {
+  await withFetch(async (url, options = {}) => {
+    assert.equal(url, 'http://localhost:5000/api/reports')
+    assert.equal(options.method, 'POST')
+    assert.deepEqual(JSON.parse(options.body), { investigation_id: 5 })
+    return Response.json({ data: { id: 21 } }, { status: 201 })
+  }, async () => assert.equal((await createReport({ investigation_id: 5 })).data.id, 21))
+  await withFetch(async (url) => { assert.equal(url, 'http://localhost:5000/api/reports?per_page=25'); return Response.json({ data: [] }) }, async () => assert.deepEqual((await getReports({ per_page: 25 })).data, []))
+  await withFetch(async (url) => { assert.equal(url, 'http://localhost:5000/api/reports/21'); return Response.json({ data: { id: 21 } }) }, async () => assert.equal((await getReport(21)).data.id, 21))
+  await withFetch(async (_url, options) => { assert.equal(options.method, 'PUT'); assert.deepEqual(JSON.parse(options.body), { title: 'Edited report', sections: { conclusion: 'Researcher authored.' } }); return Response.json({ data: { id: 21 } }) }, async () => assert.equal((await updateReport(21, { title: 'Edited report', sections: { conclusion: 'Researcher authored.' } })).data.id, 21))
+  await withFetch(async (url) => { assert.equal(url, 'http://localhost:5000/api/reports/21/export'); return new Response('%PDF-test', { headers: { 'content-type': 'application/pdf' } }) }, async () => assert.equal((await downloadReport(21)).type, 'application/pdf'))
 })

@@ -11,9 +11,9 @@ import CyberIntelligence from './pages/CyberIntelligence.jsx'
 import GeopoliticalMonitor from './pages/GeopoliticalMonitor.jsx'
 import GlobalIncidentMap from './pages/GlobalIncidentMap.jsx'
 import InvestigationWorkspace from './pages/InvestigationWorkspace.jsx'
+import ReportWorkspace from './pages/ReportWorkspace.jsx'
 
 const pageContent = {
-  reports: { eyebrow: 'Intelligence reports', title: 'Research outputs', description: 'Structured reports that keep evidence, analysis, confidence, and limitations distinct.', icon: 'report', emptyTitle: 'No reports have been saved', emptyDescription: 'Reports created from stored records and researcher notes will be listed here.' },
   sources: { eyebrow: 'Source registry', title: 'Collection sources', description: 'Public source endpoints and their most recent collection status.', icon: 'sources', emptyTitle: 'No source syncs have been recorded', emptyDescription: 'Source details and last successful sync times will appear after ingestion services are configured.' },
 }
 
@@ -143,6 +143,7 @@ export default function App() {
           {activePage === 'geopolitics' && <GeopoliticalMonitor />}
           {activePage === 'map' && <GlobalIncidentMap />}
           {activePage === 'saved' && <InvestigationWorkspace />}
+          {activePage === 'reports' && <ReportWorkspace />}
           {pageContent[activePage] && <EmptyPage page={activePage} />}
           {activePage === 'search' && <SearchPage query={searchQuery} />}
           {activePage === 'settings' && <SettingsPage connection={connection} checkedAt={checkedAt} onRetry={retryHealth} />}

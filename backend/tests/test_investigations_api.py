@@ -97,3 +97,46 @@ def test_saved_vulnerability_can_be_persistently_toggled_and_filtered():
     assert saved.get_json()["data"]["is_saved"] is True
     assert client.get("/api/vulnerabilities?saved=true").get_json()["data"][0]["cve_id"] == ids["vulnerability"]
     assert client.put(f"/api/vulnerabilities/{ids['vulnerability']}/saved", json={"saved": False}).get_json()["data"]["is_saved"] is False
+
+
+def test_report_generation_editing_and_pdf_export_are_evidence_backed():
+    from app.models import Investigation, InvestigationEvidence, InvestigationNote
+    client, ids = workspace_client()
+    with client.application.app_context():
+        investigation = Investigation(title="Infrastructure evidence review", summary="Researcher supplied background.", verification_status="partially_corroborated", confidence_level="moderate")
+        db.session.add(investigation)
+        db.session.flush()
+        db.session.add(InvestigationEvidence(investigation=investigation, article_id=ids["article"], link_role="supporting"))
+        db.session.add(InvestigationNote(investigation=investigation, note_type="researcher_interpretation", content="Researcher assessment text."))
+        db.session.commit()
+        investigation_id = investigation.id
+
+    generated = client.post("/api/reports", json={"investigation_id": investigation_id})
+    assert generated.status_code == 201
+    report = generated.get_json()["data"]
+    assert report["sections"]["background"] == "Researcher supplied background."
+    assert "Researcher assessment text." in report["sections"]["analytical_assessment"]
+    assert report["sections"]["executive_summary"] == ""
+    assert report["bibliography"][0]["url"] == "https://publisher.example/report"
+    report_id = report["id"]
+
+    edited = client.put(f"/api/reports/{report_id}", json={"sections": {"executive_summary": "Researcher authored summary."}})
+    assert edited.status_code == 200
+    assert edited.get_json()["data"]["sections"]["executive_summary"] == "Researcher authored summary."
+    assert edited.get_json()["data"]["bibliography"] == report["bibliography"]
+    exported = client.get(f"/api/reports/{report_id}/export")
+    assert exported.status_code == 200
+    assert exported.mimetype == "application/pdf"
+    assert exported.data.startswith(b"%PDF-")
+
+
+def test_report_requires_linked_evidence_and_missing_report_is_404():
+    from app.models import Investigation
+    client, _ = workspace_client()
+    with client.application.app_context():
+        investigation = Investigation(title="No evidence yet")
+        db.session.add(investigation)
+        db.session.commit()
+        investigation_id = investigation.id
+    assert client.post("/api/reports", json={"investigation_id": investigation_id}).status_code == 400
+    assert client.get("/api/reports/99999").status_code == 404

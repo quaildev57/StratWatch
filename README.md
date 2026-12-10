@@ -82,6 +82,7 @@ The backend also loads `backend/.flaskenv` if present. See `backend/.flaskenv.ex
 - python-dotenv loads local `.env` and Flask CLI configuration files without committing secrets.
 - Vite provides the React development server and production asset build.
 - Leaflet renders the interactive geographic map; Leaflet.markercluster groups overlapping points when the map contains many supported locations.
+- ReportLab creates downloadable, server-rendered PDF reports from saved report content and its source bibliography.
 
 ## Database migrations
 
@@ -121,5 +122,7 @@ The Geopolitical Monitor reads persisted GDELT articles with topic, date, publis
 The Global Incident Map uses Leaflet with marker clustering. Locations require a public evidence URL, a note explaining the coordinate support, and explicit confirmation that the source supports the coordinate pair. The map does not geocode, estimate coordinates, or treat publisher locations as event locations. See [map methodology and endpoints](docs/data-sources.md#geographic-location-evidence).
 
 The Saved Investigations workspace supports researcher-controlled verification labels, confidence, append-only categorized notes, and source links to collected articles, CISA advisories, and KEV vulnerabilities. Saved articles and vulnerabilities persist in SQLite for this shared local workspace. See [research workspace behavior and API](docs/research-workspace.md).
+
+The Intelligence Reports workspace creates reports from investigations with linked stored sources. Generated sections use only the investigation summary, its typed researcher notes, current researcher-controlled confidence/verification labels, and a bibliography snapshot of linked records. Executive summary and conclusion remain blank for researcher authorship. Reports can be edited, saved in SQLite, and exported to PDF with original-source references. See [report generation and API behavior](docs/reporting.md).
 
 Frontend API tests run with `npm test` from `frontend/` (Node's built-in test runner, no extra test framework dependency).

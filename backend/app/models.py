@@ -184,6 +184,27 @@ class InvestigationNote(db.Model):
     investigation = db.relationship("Investigation", back_populates="notes")
 
 
+class ResearchReport(db.Model):
+    __tablename__ = "research_reports"
+    __table_args__ = (Index("ix_research_reports_updated_at", "updated_at"),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    investigation_id = db.Column(db.Integer, db.ForeignKey("investigations.id", ondelete="RESTRICT"), nullable=False)
+    title = db.Column(db.String(240), nullable=False)
+    executive_summary = db.Column(db.Text, nullable=False, default="")
+    background = db.Column(db.Text, nullable=False, default="")
+    key_developments = db.Column(db.Text, nullable=False, default="")
+    evidence_sources = db.Column(db.Text, nullable=False, default="")
+    analytical_assessment = db.Column(db.Text, nullable=False, default="")
+    confidence_limitations = db.Column(db.Text, nullable=False, default="")
+    conclusion = db.Column(db.Text, nullable=False, default="")
+    bibliography = db.Column(db.JSON, nullable=False, default=list)
+    generated_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utc_now)
+    updated_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utc_now, onupdate=utc_now)
+
+    investigation = db.relationship("Investigation")
+
+
 class Advisory(db.Model):
     __tablename__ = "advisories"
     __table_args__ = (Index("ix_advisories_published_at", "published_at"),)
