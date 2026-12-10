@@ -4,7 +4,7 @@ export async function getHealth(signal) {
   const response = await fetch(`${API_BASE_URL}/health`, { signal })
   const body = await response.json()
 
-  if (!response.ok) {
+  if (!response.ok && response.status !== 503) {
     const error = new Error(body?.error?.message || 'The API is unavailable.')
     error.status = response.status
     error.body = body

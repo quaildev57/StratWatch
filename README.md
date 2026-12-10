@@ -17,7 +17,10 @@ backend/
   requirements.txt
   .flaskenv.example
 frontend/
-  src/                React application and API client
+  src/
+    components/       Shared navigation, status, table, panel, filter, and empty-state components
+    App.jsx            Responsive research dashboard and section navigation
+    api.js             Reusable API client
   index.html
   package.json
   vite.config.js
@@ -97,3 +100,5 @@ backend\.venv\Scripts\python.exe -m pytest
 ## Current scope
 
 Module 1 establishes the application foundation and a service/database health check. No intelligence records or sample metrics are seeded. Data-source ingestion and research features will be added in later modules.
+
+The interface uses a restrained charcoal, olive, and amber palette with shared panels, navigation, filters, tables, and explicit empty and connection states. Search and section navigation work, while record views remain empty until source ingestion is implemented.
