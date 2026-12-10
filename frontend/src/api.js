@@ -43,6 +43,13 @@ export function getArticle(articleId, signal) { return request(`/articles/${enco
 export function setArticleSaved(articleId, saved) {
   return request(`/articles/${encodeURIComponent(articleId)}/saved`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ saved }) })
 }
+export function getGeographicEvents(params, signal) { return request(`/geography/events${queryString(params)}`, { signal }) }
+export function setArticleLocation(articleId, location) {
+  return request(`/geography/events/${encodeURIComponent(articleId)}/location`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(location) })
+}
+export function deleteArticleLocation(articleId) {
+  return request(`/geography/events/${encodeURIComponent(articleId)}/location`, { method: 'DELETE' })
+}
 export function getAttackTactics(signal) { return request('/mitre/tactics', { signal }) }
 export function getAttackTechniques(signal) { return request('/mitre/techniques', { signal }) }
 export function getIngestionStatus(signal) { return request('/ingestion/status', { signal }) }

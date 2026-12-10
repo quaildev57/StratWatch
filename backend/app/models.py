@@ -57,6 +57,25 @@ class Article(db.Model):
     source = db.relationship("Source")
     topic_tags = db.relationship("ArticleTopic", cascade="all, delete-orphan", back_populates="article")
     saved_record = db.relationship("SavedArticle", back_populates="article", cascade="all, delete-orphan", uselist=False)
+    geographic_location = db.relationship("GeographicLocation", back_populates="article", cascade="all, delete-orphan", uselist=False)
+
+
+class GeographicLocation(db.Model):
+    __tablename__ = "geographic_locations"
+
+    id = db.Column(db.Integer, primary_key=True)
+    article_id = db.Column(db.Integer, db.ForeignKey("articles.id", ondelete="CASCADE"), nullable=False, unique=True)
+    location_label = db.Column(db.String(180), nullable=False)
+    latitude = db.Column(db.Float, nullable=False)
+    longitude = db.Column(db.Float, nullable=False)
+    evidence_type = db.Column(db.String(32), nullable=False)
+    evidence_url = db.Column(db.Text, nullable=False)
+    evidence_note = db.Column(db.Text, nullable=False)
+    coordinates_source_supported = db.Column(db.Boolean, nullable=False, default=False)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utc_now)
+    updated_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utc_now, onupdate=utc_now)
+
+    article = db.relationship("Article", back_populates="geographic_location")
 
 
 class SavedArticle(db.Model):

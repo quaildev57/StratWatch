@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { getAdvisories, getArticles, getHealth, getVulnerability, getVulnerabilities, requestRefresh, setArticleSaved } from '../src/api.js'
+import { deleteArticleLocation, getAdvisories, getArticles, getGeographicEvents, getHealth, getVulnerability, getVulnerabilities, requestRefresh, setArticleLocation, setArticleSaved } from '../src/api.js'
 
 async function withFetch(handler, callback) {
   const original = globalThis.fetch
@@ -62,4 +62,25 @@ test('saving an article uses the persistent saved-state API', async () => {
     assert.deepEqual(JSON.parse(options.body), { saved: true })
     return Response.json({ data: { article_id: 42, is_saved: true } })
   }, async () => assert.equal((await setArticleSaved(42, true)).data.is_saved, true))
+})
+
+test('map filters are sent to the supported-location endpoint', async () => {
+  await withFetch(async (url) => {
+    assert.equal(url, 'http://localhost:5000/api/geography/events?topic=cybersecurity&location=Taiwan&date_from=2026-01-01&limit=500')
+    return Response.json({ data: [], meta: { count: 0 } })
+  }, async () => assert.equal((await getGeographicEvents({ topic: 'cybersecurity', location: 'Taiwan', date_from: '2026-01-01', limit: 500 })).meta.count, 0))
+})
+
+test('location evidence is submitted and can be removed', async () => {
+  await withFetch(async (url, options) => {
+    assert.equal(url, 'http://localhost:5000/api/geography/events/14/location')
+    assert.equal(options.method, 'POST')
+    assert.equal(JSON.parse(options.body).coordinates_source_supported, true)
+    return Response.json({ data: { id: 3 } })
+  }, async () => assert.equal((await setArticleLocation(14, { coordinates_source_supported: true })).data.id, 3))
+  await withFetch(async (url, options) => {
+    assert.equal(url, 'http://localhost:5000/api/geography/events/14/location')
+    assert.equal(options.method, 'DELETE')
+    return Response.json({ data: { removed: true } })
+  }, async () => assert.equal((await deleteArticleLocation(14)).data.removed, true))
 })

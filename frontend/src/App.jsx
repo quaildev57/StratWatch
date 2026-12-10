@@ -9,9 +9,9 @@ import Sidebar, { pageTitles } from './components/Sidebar.jsx'
 import Topbar from './components/Topbar.jsx'
 import CyberIntelligence from './pages/CyberIntelligence.jsx'
 import GeopoliticalMonitor from './pages/GeopoliticalMonitor.jsx'
+import GlobalIncidentMap from './pages/GlobalIncidentMap.jsx'
 
 const pageContent = {
-  map: { eyebrow: 'Geographic intelligence', title: 'Locations supported by evidence', description: 'Only records with source-supported event locations belong on this map.', icon: 'map', emptyTitle: 'No located records are available', emptyDescription: 'A record will appear here only when reliable source information supports its event location. Unknown locations stay unknown.' },
   reports: { eyebrow: 'Intelligence reports', title: 'Research outputs', description: 'Structured reports that keep evidence, analysis, confidence, and limitations distinct.', icon: 'report', emptyTitle: 'No reports have been saved', emptyDescription: 'Reports created from stored records and researcher notes will be listed here.' },
   sources: { eyebrow: 'Source registry', title: 'Collection sources', description: 'Public source endpoints and their most recent collection status.', icon: 'sources', emptyTitle: 'No source syncs have been recorded', emptyDescription: 'Source details and last successful sync times will appear after ingestion services are configured.' },
   saved: { eyebrow: 'Saved investigations', title: 'Research in progress', description: 'Saved evidence, researcher notes, confidence assessments, and open questions.', icon: 'saved', emptyTitle: 'No investigations have been saved', emptyDescription: 'Articles and vulnerabilities can be attached to investigations once research storage is available.' },
@@ -141,6 +141,7 @@ export default function App() {
           {activePage === 'overview' && <Overview connection={connection} checkedAt={checkedAt} />}
           {activePage === 'cyber' && <CyberIntelligence />}
           {activePage === 'geopolitics' && <GeopoliticalMonitor />}
+          {activePage === 'map' && <GlobalIncidentMap />}
           {pageContent[activePage] && <EmptyPage page={activePage} />}
           {activePage === 'search' && <SearchPage query={searchQuery} />}
           {activePage === 'settings' && <SettingsPage connection={connection} checkedAt={checkedAt} onRetry={retryHealth} />}

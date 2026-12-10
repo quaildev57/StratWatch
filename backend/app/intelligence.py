@@ -1,11 +1,14 @@
 from flask import Blueprint, current_app, jsonify, request
 from sqlalchemy import or_
+from sqlalchemy.orm import joinedload, selectinload
+import math
 from datetime import date
+from urllib.parse import urlsplit
 
 from app.extensions import db
 from app.ingestion.catalog import SOURCE_DEFINITIONS, ensure_source
 from app.ingestion.manager import refresh_status, start_refresh
-from app.models import Advisory, Article, AttackTactic, AttackTechnique, SavedArticle, Source, Vulnerability
+from app.models import Advisory, Article, AttackTactic, AttackTechnique, GeographicLocation, SavedArticle, Source, Vulnerability
 
 intelligence_bp = Blueprint("intelligence", __name__)
 
@@ -38,6 +41,11 @@ def iso(value):
 
 def article_json(record):
     return {"id": record.id, "title": record.title, "url": record.url, "publisher": record.publisher, "description": record.description, "published_at": iso(record.published_at), "classification": record.classification, "topics": sorted(tag.topic_key for tag in record.topic_tags), "source_metadata": record.source_metadata, "researcher_notes": record.researcher_notes, "is_saved": record.saved_record is not None, "saved_at": iso(record.saved_record.saved_at) if record.saved_record else None, "source": source_json(record.source)}
+
+
+def geographic_json(location):
+    article = location.article
+    return {"id": location.id, "location": {"label": location.location_label, "latitude": location.latitude, "longitude": location.longitude, "evidence_type": location.evidence_type, "evidence_url": location.evidence_url, "evidence_note": location.evidence_note, "coordinates_source_supported": location.coordinates_source_supported}, "article": {"id": article.id, "title": article.title, "url": article.url, "publisher": article.publisher, "published_at": iso(article.published_at), "classification": article.classification, "topics": sorted(tag.topic_key for tag in article.topic_tags), "source": source_json(article.source)}}
 
 
 @intelligence_bp.get("/sources")
@@ -186,6 +194,87 @@ def article(record_id):
     if item is None:
         return jsonify(error={"code": "not_found", "message": "Article not found."}), 404
     return jsonify(data=article_json(item))
+
+
+@intelligence_bp.get("/geography/events")
+def geography_events():
+    query = db.session.query(GeographicLocation).join(Article).options(
+        joinedload(GeographicLocation.article).joinedload(Article.source),
+        joinedload(GeographicLocation.article).selectinload(Article.topic_tags),
+    )
+    if request.args.get("topic"):
+        query = query.filter(Article.topic_tags.any(topic_key=request.args["topic"].strip()))
+    if request.args.get("location"):
+        query = query.filter(GeographicLocation.location_label.ilike(f"%{request.args['location'].strip()}%"))
+    if request.args.get("search"):
+        term = f"%{request.args['search'].strip()}%"
+        query = query.filter(or_(Article.title.ilike(term), Article.publisher.ilike(term), GeographicLocation.location_label.ilike(term)))
+    query, error = apply_datetime_filters(query, Article.published_at)
+    if error:
+        return error
+    try:
+        limit = min(5000, max(1, int(request.args.get("limit", 1000))))
+    except ValueError:
+        return jsonify(error={"code": "invalid_limit", "message": "limit must be an integer."}), 400
+    locations = query.order_by(Article.published_at.desc().nullslast()).limit(limit).all()
+    return jsonify(data=[geographic_json(item) for item in locations], meta={"count": len(locations), "limit": limit, "date_basis": "article publication date", "location_basis": "explicitly researcher-entered coordinates with cited source evidence"})
+
+
+@intelligence_bp.post("/geography/events/<int:article_id>/location")
+def set_geographic_location(article_id):
+    article = db.session.get(Article, article_id)
+    if article is None:
+        return jsonify(error={"code": "not_found", "message": "Article not found."}), 404
+    if article.source.source_key != "gdelt":
+        return jsonify(error={"code": "unsupported_record", "message": "Locations can currently be documented for GDELT article records."}), 400
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify(error={"code": "invalid_location", "message": "A JSON location object is required."}), 400
+    label = body.get("location_label")
+    evidence_type = body.get("evidence_type")
+    evidence_url = body.get("evidence_url")
+    evidence_note = body.get("evidence_note")
+    if not isinstance(label, str) or not 2 <= len(label.strip()) <= 180:
+        return jsonify(error={"code": "invalid_location", "message": "location_label must contain 2 to 180 characters."}), 400
+    if evidence_type not in {"source_reported", "official_statement"}:
+        return jsonify(error={"code": "invalid_evidence_type", "message": "evidence_type must be source_reported or official_statement."}), 400
+    parsed_url = urlsplit(evidence_url.strip()) if isinstance(evidence_url, str) else None
+    if not parsed_url or parsed_url.scheme not in {"http", "https"} or not parsed_url.hostname or parsed_url.username or parsed_url.password:
+        return jsonify(error={"code": "invalid_evidence_url", "message": "evidence_url must be an absolute public HTTP or HTTPS URL."}), 400
+    if not isinstance(evidence_note, str) or not 20 <= len(evidence_note.strip()) <= 2000:
+        return jsonify(error={"code": "invalid_evidence_note", "message": "evidence_note must contain 20 to 2000 characters describing the source support."}), 400
+    try:
+        latitude = float(body.get("latitude"))
+        longitude = float(body.get("longitude"))
+    except (TypeError, ValueError):
+        return jsonify(error={"code": "invalid_coordinates", "message": "latitude and longitude must be numbers."}), 400
+    if not math.isfinite(latitude) or not -90 <= latitude <= 90 or not math.isfinite(longitude) or not -180 <= longitude <= 180:
+        return jsonify(error={"code": "invalid_coordinates", "message": "Coordinates must be finite and within latitude/longitude bounds."}), 400
+    if body.get("coordinates_source_supported") is not True:
+        return jsonify(error={"code": "unsupported_coordinates", "message": "Confirm that the cited source explicitly supports this coordinate pair."}), 400
+    location = article.geographic_location
+    if location is None:
+        location = GeographicLocation(article=article)
+        db.session.add(location)
+    location.location_label = label.strip()
+    location.latitude = latitude
+    location.longitude = longitude
+    location.evidence_type = evidence_type
+    location.evidence_url = evidence_url.strip()
+    location.evidence_note = evidence_note.strip()
+    location.coordinates_source_supported = True
+    db.session.commit()
+    return jsonify(data=geographic_json(location)), 201
+
+
+@intelligence_bp.delete("/geography/events/<int:article_id>/location")
+def delete_geographic_location(article_id):
+    location = db.session.query(GeographicLocation).filter_by(article_id=article_id).one_or_none()
+    if location is None:
+        return jsonify(error={"code": "not_found", "message": "Location annotation not found."}), 404
+    db.session.delete(location)
+    db.session.commit()
+    return jsonify(data={"article_id": article_id, "removed": True})
 
 
 @intelligence_bp.get("/mitre/tactics")

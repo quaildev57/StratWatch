@@ -28,12 +28,23 @@ Article records are deduplicated by SHA-256 of the original URL. Topic labels ar
 - `GET /api/articles?search=&topic=&publisher=&publisher_country=&date_from=&date_to=&saved=true&page=1&per_page=25`
 - `GET /api/articles/<id>`
 - `PUT /api/articles/<id>/saved` with `{"saved":true}` or `{"saved":false}`
+- `GET /api/geography/events?topic=&location=&date_from=&date_to=&limit=1000`
+- `POST /api/geography/events/<article_id>/location`
+- `DELETE /api/geography/events/<article_id>/location`
 - `GET /api/mitre/tactics`
 - `GET /api/mitre/techniques`
 
 Collection endpoints return `data`; paginated endpoints also include `pagination`. Errors have a stable `error.code` and user-safe `error.message`.
 
 The Geopolitical Monitor exposes the seven GDELT topic labels as research filters, plus keyword, date, publisher, and publisher-country filtering. The country field comes from GDELT `sourceCountry` metadata and describes the publisher/source context. It is not event geography and is not used as a map location. Every result remains classified as reported news. Saved articles are stored in SQLite and can be queried with `GET /api/articles?saved=true`; the boolean saved state can be toggled through the `PUT` endpoint above. This first version has a single shared local research workspace and does not associate saved records with individual user accounts.
+
+## Geographic location evidence
+
+The map contains only article records with an explicit `GeographicLocation` annotation. The GDELT source does not supply event coordinates, and the application does not geocode article text, infer locations from publisher metadata, or seed demonstration markers. Unknown locations remain absent from the map.
+
+To document a map point, the researcher selects a stored GDELT article and supplies a location label, latitude and longitude, evidence type (`source_reported` or `official_statement`), public evidence URL, and a note describing the source support. The API validates coordinate bounds and requires an explicit researcher attestation that the cited source supports the coordinate pair. This captures a traceable research claim; StratWatch does not independently verify the linked source. The UI keeps the article’s publication date separate from any event date, which remains unknown unless independently recorded later. Location annotations can be filtered by article topic, publication date, and the researcher-entered location label.
+
+The map uses Leaflet and the OpenStreetMap standard tile service with visible attribution. Tile requests go to OpenStreetMap servers under their usage policy; deployments with sustained traffic should use a suitable tile provider or self-hosted tiles. Leaflet.markercluster groups overlapping points at low zoom levels.
 
 ## Limitations
 
