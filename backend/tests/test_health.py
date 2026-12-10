@@ -36,6 +36,20 @@ def test_health_executes_against_a_real_test_database():
     assert response.get_json()["services"]["database"] == "ok"
 
 
+def test_health_creates_and_connects_to_persistent_sqlite_file(tmp_path):
+    database_file = tmp_path / "stratwatch.db"
+
+    class PersistentSQLiteConfig(TestConfig):
+        SQLALCHEMY_DATABASE_URI = f"sqlite:///{database_file.as_posix()}"
+
+    app = create_app(PersistentSQLiteConfig)
+    response = app.test_client().get("/api/health")
+
+    assert response.status_code == 200
+    assert response.get_json()["services"]["database"] == "ok"
+    assert database_file.is_file()
+
+
 def test_health_reports_database_unavailable_without_internal_details():
     app = create_app(TestConfig)
     error = OperationalError("SELECT 1", {}, Exception("connection refused"))

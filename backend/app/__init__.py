@@ -1,4 +1,5 @@
 import logging
+from pathlib import Path
 
 from flask import Flask, jsonify
 from flask_cors import CORS
@@ -16,6 +17,7 @@ def create_app(config_object=Config):
     app.config.from_object(config_object)
     configure_logging(app.config.get("LOG_LEVEL", "INFO"))
 
+    Path(app.instance_path).mkdir(parents=True, exist_ok=True)
     db.init_app(app)
     migrate.init_app(app, db)
 

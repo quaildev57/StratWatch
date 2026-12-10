@@ -28,13 +28,12 @@ frontend/
 
 - Python 3.11 or newer
 - Node.js 20 or newer and npm
-- PostgreSQL 14 or newer
+- SQLite (included with Python)
 
 ## Local setup
 
-1. Create a PostgreSQL database and user, for example `stratwatch`.
-2. Copy `.env.example` to `.env` and set a unique `SECRET_KEY` and the correct `DATABASE_URL`.
-3. Set up the backend:
+1. Copy `.env.example` to `.env` and set a unique `SECRET_KEY`. SQLite is the default; no database server or `DATABASE_URL` override is needed.
+2. Set up the backend:
 
    ```powershell
    cd backend
@@ -45,7 +44,7 @@ frontend/
    flask --app wsgi run
    ```
 
-4. In another terminal, start the frontend:
+3. In another terminal, start the frontend:
 
    ```powershell
    cd frontend
@@ -55,11 +54,13 @@ frontend/
 
 The React app runs at `http://localhost:5173`; the Flask API runs at `http://localhost:5000`. The frontend reads its API base URL from `VITE_API_BASE_URL` in the repository `.env` file. The API health route is `GET /api/health`; it returns service status and whether the database can be reached. It does not expose credentials or internal errors.
 
+The SQLite database file is created at `backend/instance/stratwatch.db` when the application first connects. Keep this local database file out of Git; the repository ignore rules already exclude SQLite files.
+
 ## Configuration
 
 | Variable | Purpose |
 | --- | --- |
-| `DATABASE_URL` | SQLAlchemy PostgreSQL connection URL (`postgresql+psycopg://...`) |
+| `DATABASE_URL` | SQLAlchemy database URL; defaults to `sqlite:///stratwatch.db` in Flask's instance directory |
 | `SECRET_KEY` | Flask secret key; set locally and never commit it |
 | `FRONTEND_ORIGINS` | Comma-separated allowed browser origins |
 | `VITE_API_BASE_URL` | API base URL used by the browser client |
@@ -70,7 +71,7 @@ The backend also loads `backend/.flaskenv` if present. See `backend/.flaskenv.ex
 ## Supporting libraries
 
 - Flask-Migrate provides versioned Alembic database migrations for SQLAlchemy.
-- psycopg is the PostgreSQL driver used by SQLAlchemy.
+- SQLite is provided by Python's standard library, so local development needs no separate database service.
 - Flask-Cors restricts browser API access to configured frontend origins.
 - python-dotenv loads local `.env` and Flask CLI configuration files without committing secrets.
 - Vite provides the React development server and production asset build.
@@ -85,12 +86,12 @@ flask --app wsgi db migrate -m "describe schema change"
 flask --app wsgi db upgrade
 ```
 
-The initial migration repository is configured; application data models will be introduced with the ingestion module.
+The initial migration repository is configured; application data models will be introduced with the ingestion module. PostgreSQL remains a possible future target by changing `DATABASE_URL`, adding the psycopg driver, and migrating the stored data.
 
 ## Backend checks
 
 ```powershell
-..\backend\.venv\Scripts\python.exe -m pytest
+backend\.venv\Scripts\python.exe -m pytest
 ```
 
 ## Current scope
